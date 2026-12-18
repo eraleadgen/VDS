@@ -29,7 +29,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
       <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-between px-6 pb-7 pt-4 text-center sm:px-8 sm:pb-10 sm:pt-7">
         <motion.div
           {...enter(0.1, -10)}
-          className="flex flex-col items-center gap-2"
+          className="flex flex-col items-center gap-1"
         >
           {/* The wordmark is white chrome on a black plate — screen blending drops the plate
               so the lettering sits on the photograph instead of a black square. */}
