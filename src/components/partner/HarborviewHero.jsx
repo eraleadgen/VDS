@@ -39,10 +39,17 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
         <div>
           <motion.h1
             {...enter(0.25)}
-            className="mx-auto max-w-lg font-grotesk text-[1.75rem] font-bold leading-[1.05] tracking-tight text-vapor sm:text-5xl"
+            className="whitespace-nowrap font-grotesk text-[clamp(1rem,5.1vw,1.75rem)] font-bold leading-[1.05] tracking-tight text-vapor sm:text-5xl"
           >
             Care worthy of what you drive.
           </motion.h1>
+
+          <motion.p
+            {...enter(0.38)}
+            className="mx-auto mt-3 max-w-[17rem] text-[13px] leading-[1.6] text-vapor/60 sm:mt-4 sm:max-w-sm sm:text-base"
+          >
+            Preferred rates for Harborview Private clients, anywhere in Metro Atlanta.
+          </motion.p>
         </div>
       </div>
     </section>
