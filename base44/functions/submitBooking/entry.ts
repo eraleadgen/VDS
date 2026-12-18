@@ -10,6 +10,10 @@ import { isRainBlocked } from '../../shared/weatherGuard.ts';
 // GoHighLevel has been eliminated — ERA Core is now the sole CRM and messaging system.
 // Google Calendar remains as a mirror (valid integration via connector).
 
+// Every appointment occupies three hours on the calendar (matches the scheduling engine), so the
+// calendar block, the job's duration and availability all agree.
+const APPOINTMENT_MINUTES = 180;
+
 // Fallback service labels (no brand-specific text — live labels come from BusinessConfig.services).
 const SERVICE_LABELS_FALLBACK = {
   exterior_detail: 'Exterior Detail',
@@ -311,7 +315,7 @@ Deno.serve(async (req) => {
         job_status: 'assigned',
         notes: servicesNotes,
         sms_consent: sms_consent !== false,
-        estimated_duration_minutes: vehicleEntries.length > 0 ? Math.min(vehicleEntries.length, 4) * 120 : 120,
+        estimated_duration_minutes: APPOINTMENT_MINUTES,
         estimated_price: estimatedPrice,
         quote_id: linkedQuote ? linkedQuote.id : null,
       });
@@ -408,7 +412,10 @@ Deno.serve(async (req) => {
         vehicle_info: vehicle_info || 'TBD',
         preferred_date,
         preferred_time,
-        status: 'confirmed',
+        // A booking arrives as a REQUEST: the team confirms it through Valerie, which is what
+        // moves this to 'confirmed'. Availability counts any non-cancelled appointment, so the
+        // slot stays held while it waits — and is released if 24 hours pass unconfirmed.
+        status: 'pending',
         notes: servicesNotes,
         customer_name: name,
         customer_phone: phone,
@@ -416,6 +423,8 @@ Deno.serve(async (req) => {
         service_address: address,
         sms_consent: sms_consent !== false,
         job_id: job ? job.id : null,
+        // Stored up front so the slot blocks its full three hours even if the calendar mirror fails.
+        estimated_duration_minutes: APPOINTMENT_MINUTES,
       });
 
       // Link the Job back to the Appointment
@@ -434,7 +443,7 @@ Deno.serve(async (req) => {
       const tz = cfg?.timezone || 'America/New_York';
 
       const vehicleCount = Math.min(vehicleEntries.length || 1, 4);
-      const durationHours = vehicleEntries.length > 0 ? vehicleCount * 2 : 2;
+      const durationHours = APPOINTMENT_MINUTES / 60;
       const { hours, minutes } = parseTimeTo24h(preferred_time);
       const startUtc = zonedToUtc(preferred_date, `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`, tz);
       const endUtc = new Date(startUtc.getTime() + durationHours * 3600000);

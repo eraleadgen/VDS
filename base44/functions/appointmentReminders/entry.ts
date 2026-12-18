@@ -11,6 +11,8 @@ import { jobStartMs } from '../../shared/timezone.ts';
 import { requireAdminOrSchedulerToken } from '../../shared/authGate.ts';
 import { loadBusinessContact } from '../../shared/businessContact.ts';
 import { emailAutomationAllowed, smsAutomationAllowed } from '../../shared/automationSettings.ts';
+import { gcal } from '../../shared/gcal.ts';
+import { sendCustomerEmail } from '../../shared/customerEmail.ts';
 
 const FONT = "'Space Grotesk','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const MONO = "'Space Mono','Courier New',monospace";
@@ -97,6 +99,44 @@ function buildReminderEmail(firstName, job, contact) {
 </body></html>`;
 }
 
+// Team notice: a request nobody confirmed gave its slot back.
+function buildReleasedEmail(appt, contact) {
+  const { gold, obsidian, asphalt, vapor } = contact.theme;
+  return `<!DOCTYPE html>
+<html lang="en" style="margin:0;padding:0;">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background-color:${obsidian};font-family:${FONT};color:${vapor};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:${obsidian};">
+<tr><td align="center" style="padding:32px 16px;">
+<table role="presentation" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:${asphalt};border-radius:14px;overflow:hidden;border:1px solid rgba(212,175,55,0.15);">
+  <tr><td style="background-color:${obsidian};padding:22px 28px;border-bottom:2px solid ${gold};">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+      <td style="font-size:18px;font-weight:700;letter-spacing:3px;color:#FFFFFF;">${contact.businessNameHeader}</td>
+      <td align="right" style="font-family:${MONO};font-size:11px;letter-spacing:2px;color:${gold};font-weight:700;text-transform:uppercase;">Released</td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="padding:28px 28px 6px 28px;">
+    <p style="margin:0 0 6px 0;font-family:${MONO};font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${gold};font-weight:700;">Request Expired</p>
+    <h1 style="margin:0;font-size:24px;line-height:32px;color:${vapor};font-weight:700;">${esc(appt.customer_name || 'A client')}</h1>
+    <p style="margin:4px 0 0 0;font-family:${MONO};font-size:13px;color:#94A3B8;">${esc(appt.preferred_date)} at ${esc(appt.preferred_time)}</p>
+  </td></tr>
+  <tr><td style="padding:16px 28px 8px 28px;background-color:#0F1115;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      ${fieldRow('Client Name', appt.customer_name)}
+      ${fieldRow('Phone', appt.customer_phone)}
+      ${fieldRow('Email', appt.customer_email)}
+      ${fieldRow('Service', appt.service_label)}
+      ${fieldRow('Vehicle', appt.vehicle_info)}
+    </table>
+  </td></tr>
+  <tr><td style="padding:18px 28px 26px 28px;">
+    <p style="margin:0;font-size:15px;line-height:25px;color:#CBD5E1;">Nobody confirmed this request within 24 hours, so the slot has been released and is open again. The client was not messaged.</p>
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+}
+
 Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
@@ -177,7 +217,54 @@ Deno.serve(async (req) => {
       }
     }
 
-    return Response.json({ success: true, processed: jobs.length, email_sent: emailSent, sms_sent: smsSent, skipped });
+    // ── Expired requests: a slot is held for 24 hours, then released ───────────
+    // A booking is a request until the team confirms it through Valerie. One that nobody
+    // confirms gives its slot back so the day is not lost: the calendar event is removed and
+    // the appointment cancelled (availability ignores cancelled appointments), and the team
+    // is emailed so the client is never left hanging silently.
+    let released = 0;
+    const todayStr = new Date().toISOString().split('T')[0];
+    const pending = await base44.asServiceRole.entities.Appointment
+      .filter({ business_id: businessId, status: 'pending' }, 'created_date', 200)
+      .catch(() => []);
+
+    for (const appt of pending || []) {
+      if (!appt.created_date || (appt.preferred_date || '') < todayStr) continue;
+      if (now - new Date(appt.created_date).getTime() < WINDOW_24H) continue;
+
+      try {
+        if (appt.google_calendar_event_id) {
+          try {
+            const { accessToken } = await base44.asServiceRole.connectors.getConnection('googlecalendar');
+            await gcal(accessToken, 'DELETE', `/calendars/primary/events/${appt.google_calendar_event_id}`, null);
+          } catch (e) { console.error('Release: calendar delete failed:', e.message); }
+        }
+
+        await base44.asServiceRole.entities.Appointment.update(appt.id, { status: 'cancelled' });
+        if (appt.job_id) {
+          await base44.asServiceRole.entities.Job.update(appt.job_id, { status: 'cancelled' }).catch(() => {});
+        }
+        released++;
+
+        await sendCustomerEmail(base44, {
+          to: contact.internalEmail,
+          subject: `Request expired — ${appt.customer_name} — ${appt.preferred_date} ${appt.preferred_time}`,
+          html: buildReleasedEmail(appt, contact),
+          fromName: contact.businessName,
+          businessId,
+        });
+
+        await base44.asServiceRole.functions.invoke('logEvent', {
+          event_type: 'appointment_cancelled', entity_type: 'appointment', entity_id: appt.id,
+          business_id: businessId,
+          description: `Unconfirmed request released after 24h — ${appt.customer_name} — ${appt.preferred_date} ${appt.preferred_time}`,
+          metadata: { appointment_id: appt.id, reason: 'request_expired' },
+          scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
+        }).catch(() => {});
+      } catch (e) { console.error('Release of unconfirmed request failed:', e.message); }
+    }
+
+    return Response.json({ success: true, processed: jobs.length, email_sent: emailSent, sms_sent: smsSent, skipped, released });
   } catch (error) {
     console.error('appointmentReminders error:', error.message);
     return Response.json({ error: error.message }, { status: 500 });

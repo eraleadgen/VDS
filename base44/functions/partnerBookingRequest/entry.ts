@@ -23,6 +23,9 @@ import { sendCustomerEmail } from '../../shared/customerEmail.ts';
 const MONO = "'Space Mono','Courier New',monospace";
 const SERIF = "'Fraunces',Georgia,serif";
 
+// Every appointment occupies three hours on the calendar (matches the scheduling engine).
+const APPOINTMENT_MINUTES = 180;
+
 function esc(s) {
   return String(s ?? '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -61,7 +64,7 @@ function row(label, value) {
   </tr>`;
 }
 
-function buildTeamEmail({ contact, name, phone, vehicle, rateLabel, price, partnerName, dateLabel, time }) {
+function buildTeamEmail({ contact, name, phone, vehicle, rateLabel, price, partnerName, dateLabel, time, service }) {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#0A0B0D;font-family:'Space Grotesk','Segoe UI',Arial,sans-serif;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0A0B0D;">
@@ -69,7 +72,7 @@ function buildTeamEmail({ contact, name, phone, vehicle, rateLabel, price, partn
 <table role="presentation" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#14161A;border:1px solid rgba(255,255,255,0.07);">
   <tr><td style="padding:24px 32px;border-bottom:1px solid rgba(255,255,255,0.07);">
     <span style="font-size:14px;font-weight:700;letter-spacing:4px;color:#FFFFFF;">${esc(contact.businessName)}</span>
-    <span style="float:right;font-family:${MONO};font-size:9px;letter-spacing:2px;color:#D0A539;text-transform:uppercase;padding-top:3px;">New booking</span>
+    <span style="float:right;font-family:${MONO};font-size:9px;letter-spacing:2px;color:#D0A539;text-transform:uppercase;padding-top:3px;">New request</span>
   </td></tr>
   <tr><td style="padding:32px 32px 8px 32px;">
     <p style="margin:0 0 10px 0;font-family:${MONO};font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#7C8698;">${esc(partnerName)} preferred rate</p>
@@ -78,6 +81,7 @@ function buildTeamEmail({ contact, name, phone, vehicle, rateLabel, price, partn
   </td></tr>
   <tr><td style="padding:20px 32px 0 32px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid rgba(255,255,255,0.05);">
+      ${row('Service', service)}
       ${row('Day', dateLabel)}
       ${row('Time', time)}
       ${row('Phone', phone)}
@@ -85,7 +89,8 @@ function buildTeamEmail({ contact, name, phone, vehicle, rateLabel, price, partn
     </table>
   </td></tr>
   <tr><td style="padding:20px 32px 30px 32px;">
-    <p style="margin:0;font-size:13px;line-height:21px;color:#8A94A6;">This slot is on the calendar and the client has been texted their confirmation.</p>
+    <p style="margin:0 0 10px 0;font-size:13px;line-height:21px;color:#8A94A6;">The client has been texted that we received their request and will confirm within 24 hours.</p>
+    <p style="margin:0;font-size:13px;line-height:21px;color:#D0A539;">Text Valerie to confirm or reschedule. The slot is held for 24 hours, then released.</p>
   </td></tr>
   <tr><td style="padding:18px 32px;background:#0F1115;border-top:1px solid rgba(255,255,255,0.05);">
     <p style="margin:0;font-family:${MONO};font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#5C6675;">${esc(contact.businessName)} &middot; ${esc(partnerName)} &middot; ${esc(dateLabel)}</p>
@@ -248,7 +253,7 @@ Deno.serve(async (req) => {
         paint_protection: 'none',
         starting_price: price,
         final_price: price,
-        estimated_duration_minutes: rate.duration_minutes || 120,
+        estimated_duration_minutes: APPOINTMENT_MINUTES,
         quote_summary: `${partnerName} rate — ${rate.label} — $${price}`,
         expiration_date: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().split('T')[0],
         status: 'booked',
@@ -275,7 +280,7 @@ Deno.serve(async (req) => {
         status: 'appointment_scheduled',
         job_status: 'assigned',
         estimated_price: price,
-        estimated_duration_minutes: rate.duration_minutes || 120,
+        estimated_duration_minutes: APPOINTMENT_MINUTES,
         sms_consent: true,
         quote_id: quote ? quote.id : null,
         notes: `${partnerName} preferred rate — ${rate.label} — $${price}\nVehicle: ${vehicleInfo}`,
@@ -291,7 +296,7 @@ Deno.serve(async (req) => {
     let eventId = null;
     let appt = null;
     try {
-      const duration = rate.duration_minutes || 120;
+      const duration = APPOINTMENT_MINUTES;
       const startUtc = zonedToUtc(date, time24, tz);
       const endUtc = new Date(startUtc.getTime() + duration * 60000);
       const businessName = (cfg && cfg.business_name) || 'VDS';
@@ -430,10 +435,11 @@ Deno.serve(async (req) => {
     try {
       const r = await sendCustomerEmail(base44, {
         to: contact.internalEmail,
-        subject: `${partnerName} booking — ${fullName} — ${date} ${time}`,
+        subject: `${partnerName} request — ${fullName} — ${date} ${time}`,
         html: buildTeamEmail({
           contact, name: fullName, phone: phoneDigits, vehicle: vehicleInfo,
           rateLabel: rate.label, price, partnerName, dateLabel: date, time,
+          service: detailLabel,
         }),
         fromName: contact.businessName,
         businessId,

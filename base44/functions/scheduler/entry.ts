@@ -57,14 +57,20 @@ function utcToZonedTime(utcIso, tz) {
   return new Intl.DateTimeFormat('en-US', { timeZone: tz, hour12: false, hour: '2-digit', minute: '2-digit' }).format(new Date(utcIso));
 }
 
+// Every appointment occupies THREE HOURS on the calendar, whatever the service. This one
+// number drives availability (which slots can still fit), the Google Calendar block, and the
+// appointment's own duration, so a booked slot holds its full three hours and a cancelled one
+// gives all three back.
+const APPOINTMENT_MINUTES = 180;
+
 function serviceInfo(cfg, serviceKey, tier) {
   for (const svc of (cfg.services || [])) {
     if (svc.key === serviceKey) {
       const t = (svc.tiers || []).find(x => x.tier === tier) || (svc.tiers || [])[0];
-      return { duration: (t && t.duration_minutes) || 60, label: svc.label, price: t ? t.price : null };
+      return { duration: APPOINTMENT_MINUTES, label: svc.label, price: t ? t.price : null };
     }
   }
-  return { duration: 60, label: serviceKey || 'Service', price: null };
+  return { duration: APPOINTMENT_MINUTES, label: serviceKey || 'Service', price: null };
 }
 function dayHours(cfg, dateStr) {
   return (cfg.business_hours || []).find(h => h.day === weekdayKey(dateStr));
@@ -523,6 +529,26 @@ async function requestReview(base44, data, cfg, job) {
   if (job.review_submitted) return { error: 'Customer has already submitted a review for this job.' };
   if (job.review_requested) return { error: 'A review request was already sent for this job.' };
 
+  // One review request per client, EVER — a client already asked on any job (or flagged on
+  // their Customer record) is never asked again.
+  const phoneKey = String(job.customer_phone || '').replace(/\D/g, '').slice(-10);
+  const [history, customers] = await Promise.all([
+    base44.asServiceRole.entities.Job.filter({ business_id: cfg.business_id }, '-created_date', 500).catch(() => []),
+    base44.asServiceRole.entities.Customer.filter({ business_id: cfg.business_id }, '-created_date', 300).catch(() => []),
+  ]);
+  const client = (customers || []).find(c =>
+    (job.customer_id && c.id === job.customer_id) ||
+    (phoneKey && String(c.phone || '').replace(/\D/g, '').slice(-10) === phoneKey)
+  ) || null;
+  const sameClient = (j) =>
+    (job.customer_id && j.customer_id === job.customer_id) ||
+    (phoneKey && String(j.customer_phone || '').replace(/\D/g, '').slice(-10) === phoneKey);
+  const alreadyAsked = (client && ['review_requested', 'review_submitted'].includes(client.review_status))
+    || (history || []).some(j => j.id !== job.id && (j.review_requested || j.review_submitted) && sameClient(j));
+  if (alreadyAsked) {
+    return { error: 'This client has already received a review request — we only ever ask once.' };
+  }
+
   const contact = await loadBusinessContact(base44, cfg.business_id);
   const reviewUrl = (cfg.website_links && cfg.website_links.google_review_url) || '';
   const first = (job.customer_name || '').split(' ')[0] || 'there';
@@ -556,6 +582,11 @@ async function requestReview(base44, data, cfg, job) {
   }
 
   await base44.asServiceRole.entities.Job.update(job.id, { review_requested: true });
+  // Flag the client too, so every future job for this person counts as already asked.
+  if (client) {
+    await base44.asServiceRole.entities.Customer.update(client.id, { review_status: 'review_requested' })
+      .catch(e => console.error('customer review flag failed:', e.message));
+  }
   // Sync the review flag to the linked Appointment mirror (deprecated — admin portal compat).
   try {
     const linked = await base44.asServiceRole.entities.Appointment.filter({ job_id: job.id });
