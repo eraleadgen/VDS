@@ -39,9 +39,9 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
         <div>
           <motion.h1
             {...enter(0.25)}
-            className="whitespace-nowrap font-grotesk text-[clamp(1rem,5.1vw,1.75rem)] font-bold leading-[1.05] tracking-tight text-vapor sm:text-5xl"
+            className="whitespace-nowrap font-grotesk text-[clamp(1rem,4.6vw,1.75rem)] font-bold leading-[1.05] tracking-tight text-vapor sm:text-5xl"
           >
-            Detailing, without compromise.
+            Protect your automotive investment.
           </motion.h1>
 
           <motion.p
