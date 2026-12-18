@@ -152,7 +152,8 @@
   0%, 100% { filter: brightness(1) drop-shadow(0 1px 8px rgba(0,0,0,0.5)); }
   45%      { filter: brightness(1.7) drop-shadow(0 0 14px rgba(255,255,255,0.9)); }
 }
-.hv-logo-shimmer { animation: hvLogoShimmer 4.5s ease-in-out infinite; }
+/* The pulse only starts once the intro veil has fully lifted, so the wordmark lands normal. */
+.hv-logo-shimmer { animation: hvLogoShimmer 4.5s ease-in-out 1.5s infinite; }
 @media (prefers-reduced-motion: reduce) {
   .hv-logo-shimmer { animation: none; }
 }
