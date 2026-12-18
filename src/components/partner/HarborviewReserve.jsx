@@ -186,7 +186,7 @@ export default function HarborviewReserve({ rates, partnerCode, openWeekdays, ph
           onSelectTime={setTime}
         />
         <p className="mt-2.5 font-mono-tech text-[9px] uppercase leading-relaxed tracking-[0.12em] text-vapor/25">
-          Monday to Friday, 9am–5pm · Rainy days are not booked
+          Monday to Sunday, 9am–6pm · Rainy days are not booked
         </p>
       </Section>
 
