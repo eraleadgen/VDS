@@ -10,6 +10,18 @@ export function classificationToPricingGroup(mapping, classification) {
   return mapping?.[classification] || 'sedan_coupe';
 }
 
+// Resolve the flat partner rate for a vehicle classification.
+// A partner rate card may hold two rows for one classification (3-row SUV vs truck); an
+// explicit tier key from the partner landing page picks between them, otherwise the first wins.
+export function resolvePartnerRate(rates, classification, tierKey) {
+  if (!classification) return null;
+  const applicable = (rates || []).filter(
+    r => r.is_active !== false && (r.classifications || []).includes(classification)
+  );
+  if (!applicable.length) return null;
+  return (tierKey && applicable.find(r => r.key === tierKey)) || applicable[0];
+}
+
 export function deriveClassification(vehicle) {
   if (vehicle?.vehicle_classification) return vehicle.vehicle_classification;
   if (vehicle?.vehicle_type === 'truck_suv' || vehicle?.pricing_group === 'truck_suv') return 'truck_3_row_suv';
@@ -41,7 +53,7 @@ export const CATEGORY_LABEL = {
 };
 
 // Compute a live client-side quote (display only; server recomputes on submit)
-export function computeQuote({ config, classification, condition, selected, addOns, consultations, paintProtection }) {
+export function computeQuote({ config, classification, condition, selected, addOns, consultations, paintProtection, partnerRate }) {
   const mapping = config?.classification_to_pricing_group || {};
   const pricingGroup = classification ? classificationToPricingGroup(mapping, classification) : null;
   const conditions = config?.pricing_rules?.condition_multipliers || [];
@@ -54,14 +66,19 @@ export function computeQuote({ config, classification, condition, selected, addO
   let baseMins = 0;
   const lineItems = [];
 
+  // A partner rate is flat per vehicle class: it replaces the detail base price and the
+  // condition multiplier is not applied, so the client pays exactly the rate they were shown.
+  const partnerBase = partnerRate != null && partnerRate > 0 ? partnerRate : null;
+
   for (const key of selected) {
     const svc = allServices.find(s => s.key === key);
     if (!svc) continue;
     if (svc.requires_consultation) { lineItems.push({ key, label: svc.label, consultation: true }); continue; }
     const tier = lookupTier(svc, classification, pricingGroup);
-    basePrice += tier?.price || 0;
+    const price = (partnerBase != null && svc.category === 'detail') ? partnerBase : (tier?.price || 0);
+    basePrice += price;
     baseMins += tier?.duration_minutes || 0;
-    lineItems.push({ key, label: svc.label, price: tier?.price || 0, duration: tier?.duration_minutes || 0 });
+    lineItems.push({ key, label: svc.label, price, duration: tier?.duration_minutes || 0 });
   }
 
   let addOnTotal = 0;
@@ -81,12 +98,13 @@ export function computeQuote({ config, classification, condition, selected, addO
     lineItems.push({ key, label: svc.label, consultation: true });
   }
 
-  const conditionedBase = Math.round(basePrice * conditionMultiplier);
+  const effectiveMultiplier = partnerBase != null ? 1 : conditionMultiplier;
+  const conditionedBase = Math.round(basePrice * effectiveMultiplier);
   const hasProtection = paintProtection && paintProtection !== 'none' && basePrice > 0;
   const paintProtectionDiscount = hasProtection ? Math.round(conditionedBase * 0.2) : 0;
   const total = conditionedBase + addOnTotal - paintProtectionDiscount;
   const totalMins = baseMins + addOnMins + (basePrice > 0 ? conditionDurationAdd : 0);
   const summary = lineItems.map(i => i.consultation ? `${i.label} — Consultation` : `${i.label} — $${i.price}`).join(' | ') + (hasProtection ? ` | Paint Protection (PPF or Ceramic Coating) (-20%)` : '');
 
-  return { lineItems, basePrice, conditionedBase, addOnTotal, paintProtectionDiscount, total, totalMins, pricingGroup, conditionMultiplier, conditionEntry, summary };
+  return { lineItems, basePrice, conditionedBase, addOnTotal, paintProtectionDiscount, total, totalMins, pricingGroup, conditionMultiplier: effectiveMultiplier, conditionEntry, summary };
 }

@@ -14,7 +14,7 @@ import PaintProtectionSelector from '../components/booking/PaintProtectionSelect
 import QuoteSummary from '../components/booking/QuoteSummary';
 import BookingCalendar from '../components/booking/BookingCalendar';
 import SavedVehiclePicker from '../components/booking/SavedVehiclePicker';
-import { computeQuote, deriveClassification, classificationToPricingGroup, CLASSIFICATION_LABEL } from '@/lib/quoteCalc';
+import { computeQuote, deriveClassification, classificationToPricingGroup, resolvePartnerRate, CLASSIFICATION_LABEL } from '@/lib/quoteCalc';
 import { capturePartnerRef, getPartnerRef, deriveReferralSource } from '@/lib/partnerRef';
 import { useBusinessConfig } from '@/lib/BusinessConfigContext';
 
@@ -63,6 +63,29 @@ export default function BookAppointment() {
   const [submitted, setSubmitted] = useState(false);
   const [guestConfirmed, setGuestConfirmed] = useState(false);
   const [existingQuoteId, setExistingQuoteId] = useState(null);
+  const [partnerRates, setPartnerRates] = useState([]);
+
+  // Partner landing pages (e.g. /harborview) arrive as /book?ref=CODE&tier=KEY and book on the
+  // partner's flat rate card instead of the standard catalog pricing.
+  const partnerCode = useMemo(
+    () => getPartnerRef() || new URLSearchParams(window.location.search).get('ref') || null,
+    []
+  );
+  const partnerTier = useMemo(
+    () => new URLSearchParams(window.location.search).get('tier') || null,
+    []
+  );
+  const [chosenTier, setChosenTier] = useState(null);
+
+  useEffect(() => {
+    if (!partnerCode) return;
+    base44.entities.PartnerRate.filter({ partner_code: partnerCode, is_active: true })
+      .then(rows => setPartnerRates((rows || []).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))))
+      .catch(() => {});
+    // Referred visitors book at the partner rate without an account wall — the partner page
+    // sends them straight into the flow. Signed-in members still get their saved vehicles.
+    setGuestConfirmed(true);
+  }, [partnerCode]);
 
   const today = new Date();
   const mapping = config?.classification_to_pricing_group || {};
@@ -81,6 +104,18 @@ export default function BookAppointment() {
 
   const classification = activeVehicle ? deriveClassification(activeVehicle) : null;
   const pricingGroup = classification ? classificationToPricingGroup(mapping, classification) : null;
+
+  const partnerRate = useMemo(
+    () => resolvePartnerRate(partnerRates, classification, chosenTier || partnerTier),
+    [partnerRates, classification, chosenTier, partnerTier]
+  );
+
+  // A rate card can hold two rates for one classification (3-row SUV vs truck) — let the
+  // customer say which one their vehicle is.
+  const partnerOptions = useMemo(
+    () => (classification ? partnerRates.filter(r => (r.classifications || []).includes(classification)) : []),
+    [partnerRates, classification]
+  );
 
   const vehicleLabel = activeVehicle
     ? `${activeVehicle.year || ''} ${activeVehicle.make || ''} ${activeVehicle.model || ''}${activeVehicle.color ? ', ' + activeVehicle.color : ''}`.trim()
@@ -190,7 +225,8 @@ export default function BookAppointment() {
 
   const quote = useMemo(() => computeQuote({
     config, classification, condition, selected, addOns, consultations, paintProtection,
-  }), [config, classification, condition, selected, addOns, consultations, paintProtection]);
+    partnerRate: partnerRate ? partnerRate.price : null,
+  }), [config, classification, condition, selected, addOns, consultations, paintProtection, partnerRate]);
 
   const hasItems = quote.lineItems.length > 0 && !!classification;
   const hasDetailService = selected.some(k => config?.services?.find(s => s.key === k && s.category === 'detail'));
@@ -259,6 +295,8 @@ export default function BookAppointment() {
           estimated_price: quote.total,
           estimated_duration_minutes: quote.totalMins,
           quote_summary: quote.summary,
+          partner_referral_code: partnerCode || '',
+          partner_tier: partnerRate ? partnerRate.key : '',
         });
         const sd = saveRes?.data || saveRes;
         quoteId = sd?.quote_id || sd?.quote?.id || null;
@@ -283,8 +321,9 @@ export default function BookAppointment() {
         preferred_time: form.preferred_time || null,
         sms_consent: smsConsent,
         quote_id: quoteId,
-        partner_referral_code: getPartnerRef() || new URLSearchParams(window.location.search).get('ref') || '',
-        referral_source: deriveReferralSource(getPartnerRef()),
+        partner_referral_code: partnerCode || '',
+        partner_tier: partnerRate ? partnerRate.key : '',
+        referral_source: deriveReferralSource(partnerCode),
       });
 
       if (location.state?.reschedule_from) {
@@ -420,8 +459,27 @@ export default function BookAppointment() {
                 )}
               </div>
 
-              {/* Step 2: Condition */}
-              {classification && (
+              {/* Partner rate choice — only when the rate card holds two rates for this vehicle */}
+              {partnerOptions.length > 1 && (
+                <div>
+                  <div className="flex items-center gap-3 mb-4">
+                    <span className="flex items-center justify-center w-7 h-7 rounded-full bg-gold text-obsidian text-xs font-bold font-mono-tech">2</span>
+                    <h2 className="text-sm font-mono-tech tracking-widest text-gold">YOUR PARTNER RATE</h2>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {partnerOptions.map(r => (
+                      <button key={r.key} type="button" onClick={() => setChosenTier(r.key)}
+                        className={`text-xs font-mono-tech px-4 py-2.5 rounded-sm border transition-colors ${partnerRate?.key === r.key ? 'border-gold bg-gold/10 text-gold' : 'border-vapor/20 text-vapor/50 hover:border-vapor/40 hover:text-vapor'}`}>
+                        {r.label} — ${r.price}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-[11px] font-mono-tech text-vapor/30 mt-2">Pick the closest match for your vehicle.</p>
+                </div>
+              )}
+
+              {/* Step 2: Condition — skipped on a partner rate, which is flat per vehicle class */}
+              {classification && !partnerRate && (
                 <div>
                   <div className="flex items-center gap-3 mb-4">
                     <span className="flex items-center justify-center w-7 h-7 rounded-full bg-gold text-obsidian text-xs font-bold font-mono-tech">2</span>
@@ -528,6 +586,7 @@ export default function BookAppointment() {
                 classification={classification}
                 canSubmit={canSubmit}
                 submitting={loading}
+                partnerRate={partnerRate}
               />
             </div>
           </form>

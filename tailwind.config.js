@@ -7,6 +7,7 @@ module.exports = {
       fontFamily: {
         grotesk: ['Space Grotesk', 'sans-serif'],
         mono: ['Space Mono', 'monospace'],
+        display: ['Fraunces', 'Georgia', 'serif'],
       },
       colors: {
         obsidian: 'rgb(var(--obsidian) / <alpha-value>)',
@@ -15,6 +16,11 @@ module.exports = {
         'gold-light': 'rgb(var(--gold-light) / <alpha-value>)',
         'gold-dark': 'rgb(var(--gold-dark) / <alpha-value>)',
         vapor: 'rgb(var(--vapor) / <alpha-value>)',
+        'hv-deep': 'rgb(var(--hv-deep) / <alpha-value>)',
+        'hv-navy': 'rgb(var(--hv-navy) / <alpha-value>)',
+        'hv-teal': 'rgb(var(--hv-teal) / <alpha-value>)',
+        'hv-mist': 'rgb(var(--hv-mist) / <alpha-value>)',
+        'hv-ivory': 'rgb(var(--hv-ivory) / <alpha-value>)',
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' },

@@ -33,6 +33,12 @@
     --obsidian: 10 11 13;
     --asphalt: 20 22 26;
     --vapor: 226 232 240;
+    /* Harborview partner page palette */
+    --hv-deep: 11 22 32;
+    --hv-navy: 15 30 43;
+    --hv-teal: 72 111 127;
+    --hv-mist: 135 157 168;
+    --hv-ivory: 245 242 236;
   }
 }
 

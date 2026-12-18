@@ -1,14 +1,20 @@
 import { Sparkles, Car, Clock, ShieldCheck, Loader2, ArrowRight } from 'lucide-react';
 import { formatDuration } from '@/lib/quoteCalc';
 
-export default function QuoteSummary({ vehicleLabel, conditionLabel, quote, hasItems, classification, canSubmit, submitting }) {
+export default function QuoteSummary({ vehicleLabel, conditionLabel, quote, hasItems, classification, canSubmit, submitting, partnerRate }) {
   return (
     <div className="lg:sticky lg:top-28 glass-panel border border-gold/20 rounded-sm p-6">
       <div className="flex items-center gap-2 mb-1">
         <Sparkles size={14} className="text-gold" />
         <h3 className="text-xs font-mono-tech tracking-widest text-gold">YOUR CUSTOM QUOTE</h3>
       </div>
-      <p className="text-xs font-mono-tech text-vapor/40 mb-5">{vehicleLabel || 'No vehicle'} · {conditionLabel || 'Standard condition'}</p>
+      <p className="text-xs font-mono-tech text-vapor/40 mb-5">{vehicleLabel || 'No vehicle'} · {partnerRate ? 'Partner rate' : (conditionLabel || 'Standard condition')}</p>
+      {partnerRate && (
+        <div className="flex items-center gap-2 mb-4 px-3 py-2 border border-gold/30 bg-gold/5 rounded-sm">
+          <ShieldCheck size={12} className="text-gold shrink-0" />
+          <p className="text-[10px] font-mono-tech tracking-widest text-gold">PARTNER RATE · {partnerRate.label.toUpperCase()}</p>
+        </div>
+      )}
 
       {!classification ? (
         <div className="py-10 text-center">

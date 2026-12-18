@@ -89,6 +89,7 @@ Deno.serve(async (req) => {
       services, condition, add_ons, paint_protection,
       estimated_price, estimated_duration_minutes, quote_summary,
       customer_name, customer_phone, customer_email,
+      partner_referral_code, partner_tier,
     } = body;
 
     if (!services || !Array.isArray(services) || services.length === 0) {
@@ -102,6 +103,20 @@ Deno.serve(async (req) => {
     const pricingGroup = cfg ? resolvePricingGroup(cfg, vehicle_classification) : 'sedan_coupe';
     const bookingUrl = (cfg && cfg.website_links && cfg.website_links.booking_url) || 'https://vdsmobile.com/book';
 
+    // Partner rate override. A booking that carries a partner referral code is priced from that
+    // partner's flat rate card (PartnerRate) instead of the standard catalog — server-side, so a
+    // client-supplied estimate can never set a partner price.
+    let partnerRate = null;
+    if (partner_referral_code) {
+      const rows = await base44.asServiceRole.entities.PartnerRate
+        .filter({ business_id: businessId, partner_code: partner_referral_code, is_active: true })
+        .catch(() => []);
+      const applicable = (rows || [])
+        .filter(r => (r.classifications || []).includes(vehicle_classification))
+        .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+      partnerRate = (partner_tier && applicable.find(r => r.key === partner_tier)) || applicable[0] || null;
+    }
+
     // Compute the quote price server-side from BusinessConfig — never trust the client-supplied
     // estimate (prevents forged $0 / $1 quotes from being booked at an arbitrary price).
     let computedPrice = 0;
@@ -110,6 +125,9 @@ Deno.serve(async (req) => {
       const conditionMultipliers = (cfg.pricing_rules && cfg.pricing_rules.condition_multipliers) || [];
       const conditionEntry = condition ? conditionMultipliers.find(c => c.key === condition) : null;
       const conditionMultiplier = conditionEntry ? conditionEntry.multiplier : 1;
+      // A partner rate is flat per vehicle class: it replaces the detail base price and the
+      // condition multiplier is not applied, so the client pays the rate they were shown.
+      const effectiveMultiplier = partnerRate ? 1 : conditionMultiplier;
       let basePrice = 0;
       let addOnTotal = 0;
       for (const svcKey of services) {
@@ -118,7 +136,10 @@ Deno.serve(async (req) => {
         const tier = (svc.tiers || []).find(t => t.tier === vehicle_classification)
           || (svc.tiers || []).find(t => t.tier === pricingGroup)
           || (svc.tiers || [])[0];
-        if (tier) { basePrice += tier.price || 0; computedDuration += tier.duration_minutes || 0; }
+        if (tier) {
+          basePrice += (partnerRate && svc.category === 'detail') ? (partnerRate.price || 0) : (tier.price || 0);
+          computedDuration += tier.duration_minutes || 0;
+        }
       }
       for (const addOnKey of (add_ons || [])) {
         const svc = (cfg.services || []).find(s => s.key === addOnKey);
@@ -126,8 +147,8 @@ Deno.serve(async (req) => {
         const tier = (svc.tiers || []).find(t => t.tier === pricingGroup) || (svc.tiers || [])[0];
         if (tier) { addOnTotal += tier.price || 0; computedDuration += tier.duration_minutes || 0; }
       }
-      if (basePrice > 0) computedDuration += (conditionEntry && conditionEntry.duration_add_minutes) || 0;
-      const conditionedBase = Math.round(basePrice * conditionMultiplier);
+      if (basePrice > 0 && !partnerRate) computedDuration += (conditionEntry && conditionEntry.duration_add_minutes) || 0;
+      const conditionedBase = Math.round(basePrice * effectiveMultiplier);
       const hasProtection = paint_protection && paint_protection !== 'none' && basePrice > 0;
       const protectionDiscount = hasProtection ? Math.round(conditionedBase * 0.2) : 0;
       computedPrice = conditionedBase + addOnTotal - protectionDiscount;

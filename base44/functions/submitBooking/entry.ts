@@ -71,13 +71,24 @@ async function logEvent(base44, event) {
 // When a quote_id is supplied, use the quote's final_price (quotes are priced server-side by
 // saveQuote, so the value is trusted). Otherwise compute the starting price for the service +
 // pricing group from the active BusinessConfig catalog.
-async function computeJobPrice(base44, serviceType, classification, pricingGroup, businessId) {
+async function computeJobPrice(base44, serviceType, classification, pricingGroup, businessId, partnerCode, partnerTier) {
   try {
     const configs = await base44.asServiceRole.entities.BusinessConfig.filter({ business_id: businessId, is_active: true });
     const cfg = configs && configs[0];
     if (!cfg) return null;
     const svc = (cfg.services || []).find(s => s.key === serviceType);
     if (!svc) return null;
+    // Partner rate card wins over the standard catalog for a partner booking.
+    if (partnerCode) {
+      const rows = await base44.asServiceRole.entities.PartnerRate
+        .filter({ business_id: businessId, partner_code: partnerCode, is_active: true })
+        .catch(() => []);
+      const applicable = (rows || [])
+        .filter(r => (r.classifications || []).includes(classification))
+        .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+      const pr = (partnerTier && applicable.find(r => r.key === partnerTier)) || applicable[0] || null;
+      if (pr) return pr.price || 0;
+    }
     const tiers = svc.tiers || [];
     // Tiers are keyed by vehicle classification (coupe/sedan/mid_size_suv/...), NOT by pricing
     // group. Resolving by group alone never matched and silently fell through to tiers[0] —
@@ -176,7 +187,7 @@ Deno.serve(async (req) => {
       name, phone, email, address,
       service_type, vehicle_type, vehicle_info, vehicle_classification,
       vehicle_details, notes,
-      preferred_date, preferred_time, sms_consent, quote_id, partner_referral_code,
+      preferred_date, preferred_time, sms_consent, quote_id, partner_referral_code, partner_tier,
       referral_source,
     } = body;
 
@@ -273,7 +284,7 @@ Deno.serve(async (req) => {
       // never trust client-supplied pricing (prevents $0 / forged-price bookings).
       const estimatedPrice = linkedQuote && linkedQuote.final_price != null
         ? linkedQuote.final_price
-        : await computeJobPrice(base44, service_type, vehicle_classification, pricingGroup, businessId);
+        : await computeJobPrice(base44, service_type, vehicle_classification, pricingGroup, businessId, partner_referral_code, partner_tier);
 
       job = await base44.asServiceRole.entities.Job.create({
         business_id: businessId,

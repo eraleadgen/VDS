@@ -1,0 +1,73 @@
+{
+  "name": "PartnerRate",
+  "type": "object",
+  "description": "Flat, partner-specific pricing for referral partners (e.g. a wealth management firm whose clients book at a preferred rate). One row per rate card entry, keyed by partner_code and vehicle classification. The booking flow reads these rows to display the partner rate and saveQuote recomputes the quote price from them server-side, so a partner booking is never priced from the standard catalog. Public read (marketing pricing shown to referred visitors); writes are admin-only.",
+  "properties": {
+    "business_id": {
+      "type": "string",
+      "default": "vds",
+      "description": "Tenant scope."
+    },
+    "partner_code": {
+      "type": "string",
+      "description": "Referral code of the Partner this rate card belongs to. Matches Partner.referral_code and the ?ref= value carried by the partner's landing page."
+    },
+    "key": {
+      "type": "string",
+      "description": "Rate key used in the booking URL (?tier=KEY). Disambiguates two rates that share a classification, e.g. 'suv3' vs 'truck'."
+    },
+    "label": {
+      "type": "string",
+      "description": "Customer-facing rate name, e.g. 'Sedan / Small SUV'."
+    },
+    "price": {
+      "type": "number",
+      "description": "Flat price for a full detail at this vehicle size, in the business currency. Replaces the catalog base price; no condition multiplier is applied."
+    },
+    "classifications": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Vehicle classifications this rate applies to (coupe, sedan, hatchback, mid_size_suv, truck_3_row_suv, other)."
+    },
+    "duration_minutes": {
+      "type": "number",
+      "description": "Service duration used for scheduling and the calendar mirror."
+    },
+    "sort_order": {
+      "type": "number",
+      "description": "Display order on the partner landing page and in the rate picker."
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "business_id",
+    "partner_code",
+    "key",
+    "label",
+    "price",
+    "classifications"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
