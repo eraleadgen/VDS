@@ -20,11 +20,24 @@ export default function HarborviewSchedule({
 }) {
   const [month, setMonth] = useState(new Date());
   const [state, setState] = useState({ loading: false, loaded: false, booked: [], rain: false });
+  // Rainy days come from the forecast once, up front, so the grid itself blocks them — a day
+  // that will be rained out is never offered for selection.
+  const [rainDates, setRainDates] = useState([]);
 
   const open = openWeekdays?.length ? openWeekdays : ['mon', 'tue', 'wed', 'thu', 'fri'];
   const today = new Date();
   const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const horizon = addDays(todayStart, HORIZON_DAYS);
+
+  useEffect(() => {
+    base44.functions
+      .invoke('getCalendarAvailability', { action: 'rain_outlook' })
+      .then((res) => {
+        const d = res?.data || res || {};
+        setRainDates(Array.isArray(d.blockedDates) ? d.blockedDates : []);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!selectedDate) return;
@@ -102,7 +115,8 @@ export default function HarborviewSchedule({
           {Array.from({ length: startPad }).map((_, i) => <div key={`pad-${i}`} />)}
           {days.map((day) => {
             const closed = !open.includes(WEEKDAY_KEY[getDay(day)]);
-            const unavailable = isBefore(day, todayStart) || isToday(day) || closed || isBefore(horizon, day);
+            const rainy = rainDates.includes(format(day, 'yyyy-MM-dd'));
+            const unavailable = isBefore(day, todayStart) || isToday(day) || closed || isBefore(horizon, day) || rainy;
             const selected = selectedDate && isSameDay(day, selectedDate);
             return (
               <button
@@ -110,7 +124,8 @@ export default function HarborviewSchedule({
                 type="button"
                 disabled={unavailable}
                 onClick={() => onSelectDate(day)}
-                className={`flex h-9 w-full items-center justify-center rounded-sm font-mono-tech text-[12px] transition-colors ${
+                aria-label={rainy ? `${format(day, 'MMMM d')} — rain forecast` : undefined}
+                className={`flex h-9 w-full flex-col items-center justify-center rounded-sm font-mono-tech text-[12px] transition-colors ${
                   selected
                     ? 'bg-gold font-bold text-obsidian'
                     : unavailable
@@ -119,6 +134,7 @@ export default function HarborviewSchedule({
                 }`}
               >
                 {format(day, 'd')}
+                {rainy && <CloudRain size={8} className="mt-px" />}
               </button>
             );
           })}
@@ -136,13 +152,9 @@ export default function HarborviewSchedule({
               <Loader2 size={13} className="animate-spin" /> Checking availability
             </div>
           ) : state.rain ? (
-            <div className="flex items-start gap-3 border border-gold/25 bg-gold/[0.06] p-4">
-              <CloudRain size={16} className="mt-0.5 shrink-0 text-gold" />
-              <p className="text-[13px] leading-relaxed text-vapor/70">
-                A high chance of rain is forecast that day, so we don't schedule details. Please
-                choose another day.
-              </p>
-            </div>
+            <p className="py-3 text-[13px] leading-relaxed text-vapor/45">
+              That day isn't available — rain is forecast. Please choose another day.
+            </p>
           ) : (
             <>
               <div className="grid grid-cols-3 gap-2">

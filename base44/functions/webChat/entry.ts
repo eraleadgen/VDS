@@ -33,7 +33,7 @@ function clientIp(req) {
 // ── Prompt builder ─────────────────────────────────────────────────────
 // Config helpers imported from shared/conciergeHelpers.ts
 
-function buildSystemPrompt(cfg) {
+function buildSystemPrompt(cfg, partnerText) {
   const c = cfg.concierge || {};
   const name = c.name || 'Valerie';
   const persona = c.persona || 'Warm, professional, concise.';
@@ -45,6 +45,7 @@ function buildSystemPrompt(cfg) {
     'ROLE: ' + summary,
     '',
     'PERSONA & FORMAT: ' + persona + ' This is a web chat interface. Keep messages concise and natural (usually 1-4 sentences). You may use short line breaks for lists. Never invent information.',
+    'PLAIN TEXT ONLY: this chat does not render markdown. Never use **bold**, bullet glyphs, or [label](url) links — write any link as a bare URL on its own line.',
     '',
     'TODAY\'S DATE: ' + todayStr + '. Use this to resolve relative dates (e.g. "this Thursday", "next Monday") into YYYY-MM-DD format before calling tools that require a date.',
     '',
@@ -106,6 +107,13 @@ function buildSystemPrompt(cfg) {
     '- Membership signup: ' + ((cfg.website_links && cfg.website_links.gold_signup_url) || 'our website'),
     '- Gallery: ' + ((cfg.website_links && cfg.website_links.gallery_url) || 'our website'),
     '- Help clients find the right page for their needs (booking, membership, gallery, FAQ, pricing, services).',
+    ...(partnerText ? [
+      '',
+      'PARTNER CLIENTS & PREFERRED RATES:',
+      partnerText,
+      '- If a visitor mentions one of these partners, says they are that partner\'s client, or asks about a partner, referral, preferred or discounted rate, send them that partner\'s exact link and tell them to book on that page.',
+      '- Those flat rates replace the standard catalog prices for that partner\'s clients. Never quote standard prices to them and never book them at standard rates.',
+    ] : []),
     '',
     'TOOL RULES:',
     '- Always confirm the vehicle type (classification) before creating a quote or booking.',
@@ -115,6 +123,35 @@ function buildSystemPrompt(cfg) {
     '- When you book an appointment, confirm the booking details (date, time, service, address) to the customer in your reply.',
     '- The check_availability tool returns times in AM/PM format (e.g. "9:00 AM", "2:00 PM"). Pass the chosen time to book_appointment in the same AM/PM format.',
   ].join('\n');
+}
+
+// Partner referral pages, read from the partner rate cards so the concierge always matches
+// what those pages actually charge. A referred client who lands on the main site should be
+// sent straight to their own page rather than priced from the standard catalog.
+async function formatPartners(base44, businessId, appUrl) {
+  const rates = await base44.asServiceRole.entities.PartnerRate
+    .filter({ business_id: businessId, is_active: true })
+    .catch(() => []);
+  if (!rates || !rates.length) return '';
+
+  const byCode = new Map();
+  for (const r of rates) {
+    if (!r.partner_code) continue;
+    if (!byCode.has(r.partner_code)) byCode.set(r.partner_code, []);
+    byCode.get(r.partner_code).push(r);
+  }
+
+  const lines = [];
+  for (const [code, rows] of byCode) {
+    const name = code.charAt(0).toUpperCase() + code.slice(1);
+    const rateList = rows
+      .slice()
+      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
+      .map(r => r.label + ' $' + r.price)
+      .join(', ');
+    lines.push('- ' + name + ' clients: ' + appUrl + '/' + code + ' — ' + rateList + '.');
+  }
+  return lines.join('\n');
 }
 
 // ── Tool definitions (OpenAI function-calling) ─────────────────────────
@@ -392,7 +429,14 @@ Deno.serve(async (req) => {
     ).catch(() => []);
     const ordered = history.slice().reverse();
 
-    const systemPrompt = buildSystemPrompt(cfg);
+    // Absolute base URL for links the concierge sends (partner pages). Server-set header —
+    // never derived from the request's Origin/Host.
+    const appUrl = (cfg.custom_domain
+      ? 'https://' + cfg.custom_domain
+      : (req.headers.get('x-base44-app-url') || '')).replace(/\/$/, '');
+    const partnerText = await formatPartners(base44, businessId, appUrl);
+
+    const systemPrompt = buildSystemPrompt(cfg, partnerText);
     // Instrumentation: fingerprint the exact prompt sent to the model (records only).
     const promptHash = await shortPromptHash(systemPrompt);
     const messages = [{ role: 'system', content: systemPrompt }];
