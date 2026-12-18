@@ -145,6 +145,13 @@ body { overflow-x: hidden; }
   -webkit-user-drag: none;
 }
 
+/* A document-level focus ring (the browser's blue box) never belongs on the page frame. */
+html:focus,
+body:focus,
+#root:focus {
+  outline: none !important;
+}
+
 .glass-panel {
   background: rgb(var(--asphalt) / 0.7);
   backdrop-filter: blur(20px);

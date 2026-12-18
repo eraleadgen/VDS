@@ -164,15 +164,20 @@ export default function VdsTransitionOverlay({ pathKey, authLoaded, onCloseCompl
             transition={{ duration: phase === 'opening' ? 0.95 : 0, ease: 'easeOut' }}
           />
           {configLoaded && (logoUrl || isEra ? (
-            <motion.img
-              src={isEra && !logoUrl ? ERA_LOGO_URL : logoUrl}
-              alt={shortName}
-              draggable={false}
+            // The logo is painted as a background on a plain div, never an <img>: an image
+            // element can flash its alt/broken-image box (a blue-ish rectangle) while the
+            // source loads or swaps, which showed up as a box around the logo at the end of
+            // the load. A background div has no such state and no focusable target.
+            <motion.div
+              aria-hidden
               initial={{ opacity: 0 }}
-              animate={{ opacity: phase === 'opening' ? 0 : 1, filter: `drop-shadow(0 4px 24px rgba(0,0,0,0.6)) blur(${phase === 'opening' ? 14 : 0}px)` }}
+              animate={{ opacity: phase === 'opening' ? 0 : 1, scale: phase === 'opening' ? 1.12 : 1 }}
               transition={{ duration: 0.4, ease: 'easeOut', delay: phase === 'opening' ? 0.05 : 0 }}
-              className={`relative object-contain select-none ${isEra ? 'w-[140px] h-[140px]' : 'max-w-[140px] max-h-[140px] w-auto h-auto'}`}
-              style={{ willChange: 'opacity, filter' }}
+              className="relative w-[140px] h-[140px] select-none bg-contain bg-center bg-no-repeat"
+              style={{
+                backgroundImage: `url("${isEra && !logoUrl ? ERA_LOGO_URL : logoUrl}")`,
+                willChange: 'opacity, transform',
+              }}
             />
           ) : (
             <motion.span
