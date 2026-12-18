@@ -49,7 +49,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
             <img
               src={logoUrl}
               alt={businessName}
-              className={`block h-[5.25rem] w-auto mix-blend-screen sm:h-24 ${animate ? 'hv-logo-shimmer' : ''}`}
+              className="block h-[5.25rem] w-auto mix-blend-screen sm:h-24"
             />
             {/* The wrapper shrink-wraps the text, so the rule above it is exactly as long as the
                 wordmark line. It also pulls up into the wordmark's own empty plate margin, so the
