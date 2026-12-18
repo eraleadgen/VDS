@@ -59,6 +59,7 @@ export default function BookAppointment() {
   const [bookedSlots, setBookedSlots] = useState([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [rainBlocked, setRainBlocked] = useState(false);
+  const [rainDates, setRainDates] = useState([]);
   const [smsConsent, setSmsConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -89,7 +90,20 @@ export default function BookAppointment() {
   }, [partnerCode]);
 
   const today = new Date();
+  const todayKey = format(today, 'yyyy-MM-dd');
   const mapping = config?.classification_to_pricing_group || {};
+
+  // Rain outlook for the booking window, so the grid itself rules out rained-out days — the
+  // same forecast the Harborview partner calendar uses. Refreshes when the day rolls over.
+  useEffect(() => {
+    base44.functions
+      .invoke('getCalendarAvailability', { action: 'rain_outlook' })
+      .then((res) => {
+        const d = res?.data || res || {};
+        setRainDates(Array.isArray(d.blockedDates) ? d.blockedDates : []);
+      })
+      .catch(() => {});
+  }, [todayKey]);
 
   // Resolve the active vehicle + classification
   const activeVehicle = useMemo(() => {
@@ -525,6 +539,7 @@ export default function BookAppointment() {
                     bookedSlots={bookedSlots} loadingSlots={loadingSlots}
                     selectedTime={form.preferred_time} onSelectTime={(t) => setForm(f => ({ ...f, preferred_time: t }))}
                     today={today} isConsultation={isConsultation}
+                    rainDates={rainDates}
                   />
                   {rainBlocked && !loadingSlots && (
                     <p className="mt-3 text-xs font-mono-tech tracking-widest text-gold/70">

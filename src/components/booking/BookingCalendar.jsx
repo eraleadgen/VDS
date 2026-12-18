@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { format, subMonths, addMonths, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isBefore, isToday, isSameDay } from 'date-fns';
+import RainCloud from '@/components/shared/RainCloud';
 
 const TIME_SLOTS = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM', '5:00 PM'];
 
-export default function BookingCalendar({ calendarDate, setCalendarDate, selectedDay, onDayClick, bookedSlots, loadingSlots, selectedTime, onSelectTime, today, isConsultation }) {
+export default function BookingCalendar({ calendarDate, setCalendarDate, selectedDay, onDayClick, bookedSlots, loadingSlots, selectedTime, onSelectTime, today, isConsultation, rainDates = [] }) {
   const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const monthStart = startOfMonth(calendarDate);
   const monthEnd = endOfMonth(calendarDate);
@@ -36,20 +37,32 @@ export default function BookingCalendar({ calendarDate, setCalendarDate, selecte
             {Array.from({ length: startPad }).map((_, i) => <div key={`pad-${i}`} />)}
             {days.map(day => {
               const isWeekend = getDay(day) === 0 || getDay(day) === 6;
-              const isPast = isBefore(day, todayStart) || isToday(day) || isWeekend;
+              const isRainy = rainDates.includes(format(day, 'yyyy-MM-dd'));
+              const isPast = isBefore(day, todayStart) || isToday(day) || isWeekend || isRainy;
               const isSelected = selectedDay && isSameDay(day, selectedDay);
               return (
                 <button key={day.toString()} type="button" disabled={isPast} onClick={() => onDayClick(day)}
-                  className={`mx-auto w-9 h-9 flex items-center justify-center rounded-sm font-mono-tech text-xs transition-colors ${
-                    isSelected ? 'bg-gold text-obsidian font-bold'
+                  aria-label={isRainy ? `${format(day, 'MMMM d')} — rain forecast` : undefined}
+                  className={`mx-auto w-9 h-9 flex flex-col items-center justify-center rounded-sm font-mono-tech text-xs transition-colors ${
+                    isRainy ? 'border border-sky-400/45 bg-sky-500/15 text-sky-100 font-bold cursor-not-allowed'
+                    : isSelected ? 'bg-gold text-obsidian font-bold'
                     : isPast ? 'text-vapor/15 cursor-not-allowed'
                     : 'text-vapor/60 hover:text-vapor hover:bg-vapor/5'
                   }`}>
                   {format(day, 'd')}
+                  {isRainy && (
+                    <RainCloud size={11} className="-mt-px text-sky-400 drop-shadow-[0_0_4px_rgba(56,189,248,0.55)]" />
+                  )}
                 </button>
               );
             })}
           </div>
+
+          {rainDates.length > 0 && (
+            <p className="mt-3 flex items-center gap-1.5 text-[10px] font-mono-tech uppercase tracking-[0.14em] text-sky-300/85">
+              <RainCloud size={11} className="text-sky-400" /> Rain forecast — unavailable
+            </p>
+          )}
         </div>
       </div>
 
