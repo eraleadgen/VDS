@@ -466,6 +466,6 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error('partnerBookingRequest error:', error.message);
-    return Response.json({ success: false, error: 'We could not submit your request. Please call us.' }, { status: 500 });
+    return Response.json({ success: false, error: 'We could not submit your request. Please try again or text us.' }, { status: 500 });
   }
 });

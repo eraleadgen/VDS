@@ -9,7 +9,9 @@ export function formatPhone(value) {
   return `(${local.slice(0, 3)}) ${local.slice(3, 6)}-${local.slice(6)}`;
 }
 
-export function phoneHref(value) {
+// The business number is text-only — Valerie answers texts and email, never voice calls —
+// so links open the messaging app rather than the dialer.
+export function phoneSms(value) {
   const digits = String(value || '').replace(/\D/g, '');
-  return digits ? `tel:${digits}` : '';
+  return digits ? `sms:${digits}` : '';
 }

@@ -217,7 +217,7 @@ export default function SettingsTab() {
           <div>
             <Label className="text-vapor/60 text-xs font-mono-tech mb-1.5 block">PHONE NUMBER</Label>
             <Input value={phoneInput} onChange={(e) => setPhoneInput(e.target.value)} placeholder="(470) 555-1234" className="bg-asphalt border-vapor/15 text-vapor" />
-            <p className="text-vapor/40 text-xs mt-1.5">This number appears on your website's contact section and tel: links. SMS/AI agent features require a Growth tier upgrade.</p>
+            <p className="text-vapor/40 text-xs mt-1.5">This is your text-only number — it appears on your website's contact section and opens the messaging app, never the dialer. SMS/AI agent features require a Growth tier upgrade.</p>
           </div>
           <Button onClick={savePhone} disabled={saving === 'phone'} className="bg-gold text-obsidian hover:bg-gold-light font-grotesk">
             {saving === 'phone' ? <Loader2 size={16} className="animate-spin" /> : 'Save Phone'}

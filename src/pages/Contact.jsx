@@ -144,7 +144,7 @@ export default function Contact() {
                   </div>
                   <h2 className="text-3xl font-grotesk font-bold text-vapor mb-4">REQUEST SENT</h2>
                   <p className="text-vapor/50 mb-8 font-mono-tech text-sm leading-relaxed">
-                    We've received your request and will reach out shortly. For immediate assistance, call or text us directly.
+                    We've received your request and will reach out shortly. For immediate assistance, text or email us directly.
                   </p>
                   <div className="flex flex-col gap-3">
                     <a href={`sms:${phoneTel}`}

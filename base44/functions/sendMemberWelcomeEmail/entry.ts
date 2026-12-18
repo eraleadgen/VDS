@@ -113,7 +113,7 @@ ${goldSection}
 <!-- Need help -->
 <tr><td style="padding:28px 32px 12px 32px;">
   <p style="margin:0 0 12px 0;font-family:${MONO};font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:${gold};">Need Help?</p>
-  <p style="margin:0 0 12px 0;font-size:15px;line-height:25px;color:#CBD5E1;">If you have any questions, simply reply to this email or give us a call &mdash; we're here to help.</p>
+  <p style="margin:0 0 12px 0;font-size:15px;line-height:25px;color:#CBD5E1;">If you have any questions, simply reply to this email or text us &mdash; we're here to help.</p>
   <p style="margin:0 0 6px 0;font-size:15px;line-height:25px;color:#CBD5E1;">Welcome to the ${contact.businessName} family.</p>
   <p style="margin:0;font-size:15px;line-height:25px;color:#CBD5E1;"><strong style="color:${gold};">See you soon!</strong></p>
 </td></tr>
@@ -122,7 +122,7 @@ ${goldSection}
 <tr><td style="background-color:#000000;padding:28px 32px;border-top:2px solid ${gold};">
   <p style="margin:0 0 6px 0;font-size:15px;line-height:24px;color:${vapor};font-weight:600;">&mdash; The ${contact.businessName} Team</p>
   <p style="margin:0 0 4px 0;font-family:${MONO};font-size:13px;line-height:22px;color:#94A3B8;"><a href="mailto:${contact.email}" style="color:${gold};text-decoration:none;">${contact.email}</a></p>
-  <p style="margin:0 0 4px 0;font-family:${MONO};font-size:13px;line-height:22px;color:#94A3B8;">Call/Text: <a href="tel:${contact.phoneTel}" style="color:${gold};text-decoration:none;">${contact.phone}</a></p>
+  <p style="margin:0 0 4px 0;font-family:${MONO};font-size:13px;line-height:22px;color:#94A3B8;">Text: <a href="sms:${contact.phoneTel}" style="color:${gold};text-decoration:none;">${contact.phone}</a></p>
   <p style="margin:0;font-family:${MONO};font-size:13px;line-height:22px;color:#94A3B8;"><a href="${contact.website}" style="color:${gold};text-decoration:none;">${contact.website}</a></p>
   <p style="margin:16px 0 0 0;font-family:${MONO};font-size:11px;line-height:18px;color:#64748B;letter-spacing:0.5px;">&copy; ${new Date().getUTCFullYear()} ${contact.legalName.toUpperCase()}. ALL RIGHTS RESERVED.</p>
 </td></tr>

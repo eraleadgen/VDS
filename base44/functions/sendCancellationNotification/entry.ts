@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
     }
 
     if (appt.customer_phone && appt.sms_consent !== false) {
-      const msg = `Hi ${firstName}, your ${contact.businessName} appointment for ${appt.preferred_date} at ${appt.preferred_time} has been cancelled. We're sorry we won't be servicing your vehicle as scheduled. To reschedule, call/text ${contact.phone} or visit ${contact.websiteDisplay}. — ${contact.businessName}`;
+      const msg = `Hi ${firstName}, your ${contact.businessName} appointment for ${appt.preferred_date} at ${appt.preferred_time} has been cancelled. We're sorry we won't be servicing your vehicle as scheduled. To reschedule, text ${contact.phone} or visit ${contact.websiteDisplay}. — ${contact.businessName}`;
       results.customer_sms = await sendTwilioSms(base44, appt.customer_phone, msg, appt.customer_name, 'cancellation_confirmation');
     }
 

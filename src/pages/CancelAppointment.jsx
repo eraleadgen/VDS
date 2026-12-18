@@ -90,8 +90,8 @@ export default function CancelAppointment() {
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{error}</p>
             {phone && (
               <p className="mt-5 text-sm text-vapor/70">
-                Call or text us at{' '}
-                <a href={`tel:${phone}`} className="font-medium text-gold">{formatPhone(phone)}</a> and we'll take care of it.
+                Text us at{' '}
+                <a href={`sms:${phone}`} className="font-medium text-gold">{formatPhone(phone)}</a> and we'll take care of it.
               </p>
             )}
           </div>
@@ -149,8 +149,8 @@ export default function CancelAppointment() {
             </Link>
             {phone && (
               <p className="mt-4 text-sm text-vapor/70">
-                Questions? Call or text{' '}
-                <a href={`tel:${phone}`} className="font-medium text-gold">{formatPhone(phone)}</a>.
+                Questions? Text{' '}
+                <a href={`sms:${phone}`} className="font-medium text-gold">{formatPhone(phone)}</a>.
               </p>
             )}
           </div>

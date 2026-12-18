@@ -117,7 +117,7 @@ export default function Services() {
         <h2 className="text-4xl font-grotesk font-bold text-vapor mb-6">
           NOT SURE WHICH SERVICE?<br />WE'LL HELP.
         </h2>
-        <p className="text-vapor/50 mb-10">Call or text us. We'll assess your vehicle's needs and recommend the right service — no pressure, no upsells you don't need.</p>
+        <p className="text-vapor/50 mb-10">Text us. We'll assess your vehicle's needs and recommend the right service — no pressure, no upsells you don't need.</p>
         <div className="flex flex-wrap justify-center gap-4">
           <Link to="/book"
             className="bg-vapor text-obsidian px-8 py-4 text-sm font-mono-tech tracking-widest hover:bg-gold transition-colors duration-200 rounded-sm">

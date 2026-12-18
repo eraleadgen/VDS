@@ -83,12 +83,12 @@ function buildReminderEmail(firstName, job, contact) {
   </td></tr>
   <tr><td style="padding:20px 28px 8px 28px;">
     <p style="margin:0 0 8px 0;font-size:15px;line-height:25px;color:#CBD5E1;">Please ensure your vehicle is accessible and a water source is available if needed.</p>
-    <p style="margin:0;font-size:15px;line-height:25px;color:#CBD5E1;">Need to make changes? Call or text us at <strong style="color:${gold};">${contact.phone}</strong>.</p>
+    <p style="margin:0;font-size:15px;line-height:25px;color:#CBD5E1;">Need to make changes? Text us at <strong style="color:${gold};">${contact.phone}</strong>.</p>
   </td></tr>
   <tr><td style="background-color:${obsidian};padding:22px 28px;border-top:2px solid ${gold};">
     <p style="margin:0 0 6px 0;font-size:15px;color:${vapor};font-weight:600;">&mdash; The ${contact.businessName} Team</p>
     <p style="margin:0 0 4px 0;font-family:${MONO};font-size:13px;line-height:22px;color:#94A3B8;"><a href="mailto:${contact.email}" style="color:${gold};text-decoration:none;">${contact.email}</a></p>
-    <p style="margin:0 0 4px 0;font-family:${MONO};font-size:13px;line-height:22px;color:#94A3B8;">Call/Text: <a href="tel:${contact.phoneTel}" style="color:${gold};text-decoration:none;">${contact.phone}</a></p>
+    <p style="margin:0 0 4px 0;font-family:${MONO};font-size:13px;line-height:22px;color:#94A3B8;">Text: <a href="sms:${contact.phoneTel}" style="color:${gold};text-decoration:none;">${contact.phone}</a></p>
     <p style="margin:0 0 12px 0;font-family:${MONO};font-size:13px;line-height:22px;color:#94A3B8;"><a href="${contact.website}" style="color:${gold};text-decoration:none;">${contact.website}</a></p>
     <p style="margin:0;font-family:${MONO};font-size:11px;color:#64748B;letter-spacing:0.5px;">&copy; ${new Date().getUTCFullYear()} ${contact.legalName.toUpperCase()}. ALL RIGHTS RESERVED.</p>
   </td></tr>
@@ -153,7 +153,7 @@ Deno.serve(async (req) => {
         const firstName = (job.customer_name || '').split(' ')[0] || 'there';
         let sent1h = false;
         if (smsAutomationAllowed(cfg, 'reminder_sms') && job.sms_consent !== false && job.customer_phone) {
-          const msg = `Hi ${firstName}, your ${contact.businessName} detailing appointment starts in about 1 hour at ${job.appointment_time}.${job.address ? ' Service address: ' + job.address : ''} Please ensure your vehicle is accessible. Questions? Call/text ${contact.phone}. — ${contact.businessName}`;
+          const msg = `Hi ${firstName}, your ${contact.businessName} detailing appointment starts in about 1 hour at ${job.appointment_time}.${job.address ? ' Service address: ' + job.address : ''} Please ensure your vehicle is accessible. Questions? Text ${contact.phone}. — ${contact.businessName}`;
           const sent = await sendTwilioSms(base44, job.customer_phone, msg, job.customer_name, 'reminder_1h', businessId);
           if (sent) {
             await base44.asServiceRole.entities.Job.update(job.id, { reminder_1h_sent: true });

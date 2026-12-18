@@ -84,7 +84,7 @@ function shell(contact, { badge, eyebrow, heading, subline, body }) {
   ${body}
   <tr><td style="background-color:${obsidian};padding:22px 28px;border-top:2px solid ${gold};">
     <p style="margin:0 0 6px 0;font-size:15px;color:${vapor};font-weight:600;">&mdash; The ${contact.businessName} Team</p>
-    <p style="margin:0 0 4px 0;font-family:${MONO};font-size:13px;line-height:22px;color:#94A3B8;"><a href="tel:${esc(contact.phoneTel)}" style="color:${gold};text-decoration:none;">${esc(contact.phone)}</a></p>
+    <p style="margin:0 0 4px 0;font-family:${MONO};font-size:13px;line-height:22px;color:#94A3B8;"><a href="sms:${esc(contact.phoneTel)}" style="color:${gold};text-decoration:none;">${esc(contact.phone)}</a></p>
     <p style="margin:0;font-family:${MONO};font-size:11px;color:#64748B;letter-spacing:0.5px;">&copy; ${new Date().getUTCFullYear()} ${contact.legalName.toUpperCase()}. ALL RIGHTS RESERVED.</p>
   </td></tr>
 </table>
@@ -125,7 +125,7 @@ export function buildBookingReceivedEmail(appt, contact) {
         ${fieldRow('Vehicle', appt.vehicle, contact.theme.vapor)}
       </table>`),
       notesBlock,
-      paragraph(`Need to change something? Call or text us at <strong style="color:${gold};">${esc(contact.phone)}</strong>.`),
+      paragraph(`Need to change something? Text us at <strong style="color:${gold};">${esc(contact.phone)}</strong>.`),
     ].join(''),
   });
 }
@@ -166,9 +166,9 @@ export function buildConfirmedEmail(appt, contact, cancelUrl) {
     <a href="${esc(cancelUrl)}" style="display:inline-block;background-color:${gold};color:${obsidian};font-family:${FONT};font-size:14px;font-weight:700;letter-spacing:0.5px;text-decoration:none;padding:14px 28px;border-radius:6px;">Cancel This Appointment</a>
   </td></tr>
   <tr><td style="padding:10px 28px 0 28px;" align="center">
-    <p style="margin:0;font-family:${MONO};font-size:11px;line-height:18px;color:#64748B;letter-spacing:0.5px;">PLANS CHANGED? THE BUTTON ABOVE CANCELS IT. NEED A DIFFERENT TIME? CALL OR TEXT ${esc(contact.phone)}.</p>
+    <p style="margin:0;font-family:${MONO};font-size:11px;line-height:18px;color:#64748B;letter-spacing:0.5px;">PLANS CHANGED? THE BUTTON ABOVE CANCELS IT. NEED A DIFFERENT TIME? TEXT ${esc(contact.phone)}.</p>
   </td></tr>`
-    : paragraph(`Need to change or cancel? Call or text us at <strong style="color:${gold};">${esc(contact.phone)}</strong>.`);
+    : paragraph(`Need to change or cancel? Text us at <strong style="color:${gold};">${esc(contact.phone)}</strong>.`);
 
   return shell(contact, {
     badge: 'Confirmed',
@@ -196,7 +196,7 @@ export function buildCancelledEmail(appt, contact) {
     body: [
       paragraph(`Your ${contact.businessName} detailing appointment on ${esc(appt.date)} at ${esc(appt.time)} has been cancelled. We're sorry we won't be servicing your vehicle as scheduled.`),
       section(contact, 'Cancelled Appointment Details', detailsBlock(appt, contact, { withSpecialist: true })),
-      paragraph(`Ready to reschedule? Call or text us at <strong style="color:${gold};">${esc(contact.phone)}</strong> or book a new appointment at <strong style="color:${gold};">${esc(contact.websiteDisplay)}</strong>.`),
+      paragraph(`Ready to reschedule? Text us at <strong style="color:${gold};">${esc(contact.phone)}</strong> or book a new appointment at <strong style="color:${gold};">${esc(contact.websiteDisplay)}</strong>.`),
     ].join(''),
   });
 }

@@ -164,11 +164,11 @@ export default function FAQ() {
       {/* ── CTA ──────────────────────────────────────── */}
       <section className="border-t border-vapor/5 py-16 md:py-24 text-center max-w-3xl mx-auto px-6 mb-8">
         <h2 className="text-3xl font-grotesk font-bold text-vapor mb-4">STILL HAVE QUESTIONS?</h2>
-        <p className="text-vapor/50 mb-10">We're happy to walk you through everything. Reach out by call or text.</p>
+        <p className="text-vapor/50 mb-10">We're happy to walk you through everything. Reach out by text or email.</p>
         <div className="flex flex-wrap justify-center gap-4">
-          <a href="tel:+14709446485"
+          <a href="sms:+14709446485"
             className="bg-vapor text-obsidian px-8 py-4 text-sm font-mono-tech tracking-widest hover:bg-gold transition-colors duration-200 rounded-sm">
-            CALL / TEXT (470) 944-6485
+            TEXT (470) 944-6485
           </a>
           <Link to="/contact"
             className="border border-gold/30 text-gold px-8 py-4 text-sm font-mono-tech tracking-widest hover:border-gold transition-colors duration-200 rounded-sm">

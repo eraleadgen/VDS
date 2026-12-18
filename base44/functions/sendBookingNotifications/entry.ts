@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
 
     // 1. Customer SMS — a request received, not a confirmation.
     if (smsAutomationsEnabled(cfg) && appt.customer_phone && appt.sms_consent !== false) {
-      const msg = `Hi ${firstName}, we've received your ${contact.businessName} booking request for ${appt.preferred_date} at ${appt.preferred_time}. We'll text you again as soon as it's confirmed. Questions? Call/text ${contact.phone}. — ${contact.businessName}`;
+      const msg = `Hi ${firstName}, we've received your ${contact.businessName} booking request for ${appt.preferred_date} at ${appt.preferred_time}. We'll text you again as soon as it's confirmed. Questions? Text ${contact.phone}. — ${contact.businessName}`;
       results.sms = await sendTwilioSms(base44, appt.customer_phone, msg, appt.customer_name, 'booking_confirmation');
     }
 

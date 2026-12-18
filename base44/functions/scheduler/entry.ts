@@ -503,7 +503,7 @@ function buildReviewEmail(firstName, reviewUrl, contact) {
   </td></tr>
   ${cta ? `<tr><td style="padding:8px 28px 24px 28px;">${cta}</td></tr>` : ''}
   <tr><td style="padding:20px 28px 8px 28px;">
-    <p style="margin:0;font-size:15px;line-height:25px;color:#CBD5E1;">Need anything else? Call or text us at <strong style="color:${gold};">${contact.phone}</strong>.</p>
+    <p style="margin:0;font-size:15px;line-height:25px;color:#CBD5E1;">Need anything else? Text us at <strong style="color:${gold};">${contact.phone}</strong>.</p>
   </td></tr>
   <tr><td style="background-color:${obsidian};padding:22px 28px;border-top:2px solid ${gold};">
     <p style="margin:0 0 6px 0;font-size:15px;color:${vapor};font-weight:600;">&mdash; The ${contact.businessName} Team</p>
