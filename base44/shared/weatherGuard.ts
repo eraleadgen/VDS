@@ -7,7 +7,7 @@
 // 429 happens). Every read fails open — a weather outage never blocks a booking.
 
 export const RAIN_THRESHOLD_PCT = 50;
-export const RAIN_BLOCK_DAYS = 7;
+export const RAIN_BLOCK_DAYS = 10;
 
 // Service-area center (Metro Atlanta). One forecast covers the whole service area.
 const LATITUDE = 34.0754;
@@ -58,9 +58,18 @@ async function nationalWeatherService() {
   return days;
 }
 
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
 export async function rainOutlook(timezone = 'America/New_York') {
   if (cached.days && Date.now() - cached.at < CACHE_MS) return cached.days;
-  for (const source of [() => openMeteo(timezone), nationalWeatherService]) {
+  // Open-Meteo carries the full 10-day window, so a throttled read gets one retry before the
+  // (shorter) NWS fallback takes over.
+  const sources = [
+    () => openMeteo(timezone),
+    async () => { await pause(1500); return openMeteo(timezone); },
+    nationalWeatherService,
+  ];
+  for (const source of sources) {
     try {
       const days = await source();
       cached = { at: Date.now(), days };
