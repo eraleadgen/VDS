@@ -26,7 +26,12 @@ async function sendViaPlatform(base44, { to, subject, html, fromName }) {
 async function sendViaEsp({ to, subject, html, businessName, replyTo }) {
   const apiKey = Deno.env.get('RESEND_API_KEY');
   if (!apiKey) return { ok: false, error: 'RESEND_API_KEY not set' };
-  const fromAddress = Deno.env.get('RESEND_FROM_EMAIL') || 'no-reply@detailing.app';
+  // A sender on resend.dev can only mail the provider's own test address, so once the
+  // business domain is verified we send from it rather than silently failing.
+  const configuredFrom = Deno.env.get('RESEND_FROM_EMAIL') || '';
+  const fromAddress = !configuredFrom || configuredFrom.endsWith('@resend.dev')
+    ? 'hello@vdsmobile.com'
+    : configuredFrom;
   const from = businessName ? `${businessName} <${fromAddress}>` : fromAddress;
   const post = async (fromValue) => fetch('https://api.resend.com/emails', {
     method: 'POST',
