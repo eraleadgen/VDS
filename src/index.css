@@ -150,7 +150,7 @@
    rather than an overlay band that would show as a rectangle over the plate. */
 @keyframes hvLogoShimmer {
   0%, 100% { filter: brightness(1) drop-shadow(0 1px 8px rgba(0,0,0,0.5)); }
-  45%      { filter: brightness(1.6) drop-shadow(0 0 14px rgba(208,165,57,0.6)); }
+  45%      { filter: brightness(1.7) drop-shadow(0 0 14px rgba(255,255,255,0.9)); }
 }
 .hv-logo-shimmer { animation: hvLogoShimmer 4.5s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {

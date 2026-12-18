@@ -48,11 +48,12 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
             <img
               src={logoUrl}
               alt={businessName}
-              className="hv-logo-shimmer h-[5.25rem] w-auto mix-blend-screen sm:h-24"
+              className="hv-logo-shimmer block h-[5.25rem] w-auto mix-blend-screen sm:h-24"
             />
             {/* The wrapper shrink-wraps the text, so the rule above it is exactly as long as the
-                wordmark line and the whole lockup sits tight under the logo. */}
-            <div className="flex w-fit flex-col items-center">
+                wordmark line. It also pulls up into the wordmark's own empty plate margin, so the
+                rule and text sit right under the lettering. */}
+            <div className="-mt-3 flex w-fit flex-col items-center">
               <span className="block h-px w-full bg-hv-ivory/35" />
               <p className="mt-1 font-mono-tech text-[9px] uppercase tracking-[0.3em] text-hv-ivory/80 sm:text-[10px]">
                 Harborview Private
