@@ -15,7 +15,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
   });
 
   return (
-    <section className="relative isolate flex aspect-[16/10] overflow-hidden bg-obsidian sm:aspect-auto sm:min-h-[540px]">
+    <section className="relative isolate flex aspect-[4/3] overflow-hidden bg-obsidian sm:aspect-auto sm:min-h-[540px]">
       {heroImage && (
         <img
           src={heroImage}
@@ -26,7 +26,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
       )}
       <div className="absolute inset-0 bg-gradient-to-b from-obsidian/70 via-obsidian/20 to-obsidian/85" />
 
-      <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-between px-6 py-7 text-center sm:px-8 sm:py-10">
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-between px-6 pb-7 pt-4 text-center sm:px-8 sm:pb-10 sm:pt-7">
         <motion.div
           {...enter(0.1, -10)}
           className="flex flex-col items-center gap-2"
@@ -53,7 +53,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
 
           <motion.p
             {...enter(0.38)}
-            className="mx-auto mt-3 max-w-[19rem] font-mono-tech text-[10px] uppercase leading-[1.9] tracking-[0.14em] text-gold/70 sm:mt-4 sm:max-w-md sm:text-[11px]"
+            className="mx-auto mt-3 max-w-[19rem] font-mono-tech text-[8px] uppercase leading-[1.9] tracking-[0.14em] text-white sm:mt-4 sm:max-w-md sm:text-[10px]"
           >
             Preferred rates for Harborview Private clients, anywhere in Metro Atlanta.
           </motion.p>
