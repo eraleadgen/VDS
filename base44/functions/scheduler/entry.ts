@@ -223,7 +223,7 @@ async function assignContractor(base44, data, cfg) {
     contractor_id: contractor.id,
     contractor_name: contractor.name,
     job_status: 'assigned',
-    status: 'confirmed',
+    status: appt.status === 'pending' ? 'pending' : 'confirmed',
   });
 
   // Mirror the assignment onto the Google Calendar event so the assigned contractor + full job details appear there too.
@@ -264,11 +264,14 @@ async function autoAssignContractor(base44, data, cfg) {
   const contractor = await autoAssign(base44, cfg, dateStr, appt.service_type, startMs, endMs);
   if (!contractor) return { assigned: false, reason: 'no_available_contractor' };
 
+  // Assigning a specialist never confirms the booking. A new booking arrives as a pending
+  // REQUEST (the client is told we confirm within 24 hours) and only the team's confirmation
+  // through Valerie moves it to confirmed — otherwise the request sweep can never release it.
   await base44.asServiceRole.entities.Appointment.update(appt.id, {
     contractor_id: contractor.id,
     contractor_name: contractor.name,
     job_status: 'assigned',
-    status: 'confirmed',
+    status: appt.status === 'pending' ? 'pending' : 'confirmed',
   });
 
   if (appt.google_calendar_event_id) {

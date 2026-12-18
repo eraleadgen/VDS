@@ -16,7 +16,11 @@
 // Every read fails open — a weather outage never blocks a booking.
 
 export const RAIN_THRESHOLD_PCT = 50;
-export const RAIN_AMOUNT_MM = 2;
+// A real soaking, not a drizzle. The amount rule exists to catch the day a consumer weather
+// app shows as "6% chance" while the model still expects a soaking. At 2mm a light on-and-off
+// drizzle (3-4mm across a whole day, 0% probability) closed the entire day, which is what left
+// weekends with no bookable slots at all.
+export const RAIN_AMOUNT_MM = 10;
 export const RAIN_BLOCK_DAYS = 10;
 
 // Service-area center (Metro Atlanta). One forecast covers the whole service area.
