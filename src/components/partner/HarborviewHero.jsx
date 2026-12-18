@@ -39,7 +39,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
         <div>
           <motion.h1
             {...enter(0.25)}
-            className="mx-auto max-w-lg font-display text-[1.75rem] leading-[1.1] tracking-[-0.01em] text-vapor sm:mx-0 sm:text-5xl"
+            className="mx-auto max-w-lg font-grotesk text-[1.75rem] font-bold leading-[1.05] tracking-tight text-vapor sm:mx-0 sm:text-5xl"
           >
             Mobile detailing, at your door.
           </motion.h1>
