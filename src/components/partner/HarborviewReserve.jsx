@@ -93,11 +93,11 @@ export default function HarborviewReserve({ rates, partnerCode, openWeekdays, ph
           <Check size={15} className="text-gold" />
         </span>
         <h2 className="mt-5 font-display text-xl leading-tight text-hv-ivory sm:text-2xl">
-          Your detail is reserved.
+          Your request is in.
         </h2>
         <p className="mt-2 text-[13px] leading-relaxed text-vapor/55">
-          Thank you, {form.first_name.trim()}. Your appointment is on our calendar. We will confirm
-          by text at {form.phone.trim()}.
+          Thank you, {form.first_name.trim()}. We have your request for the time below and will
+          confirm by text at {form.phone.trim()} within 24 hours.
         </p>
         <dl className="mt-6 divide-y divide-vapor/10 border-t border-vapor/10">
           {[

@@ -322,7 +322,10 @@ Deno.serve(async (req) => {
         preferred_time: time,
         estimated_duration_minutes: duration,
         google_calendar_event_id: eventId || '',
-        status: 'confirmed',
+        // A booking arrives as a REQUEST — the team confirms it through Valerie, which is what
+        // moves this to 'confirmed'. Availability counts any non-cancelled appointment, so the
+        // slot is still held while it waits.
+        status: 'pending',
         job_status: 'assigned',
         customer_name: fullName,
         customer_phone: phoneDigits,
@@ -399,12 +402,13 @@ Deno.serve(async (req) => {
           weekday: 'long', month: 'long', day: 'numeric',
         });
         const msg = [
-          `Hi ${firstName} — your ${contact.businessName} detail is confirmed.`,
+          `Hi ${firstName} — we've received your ${contact.businessName} booking request.`,
           '',
           `${dayLabel} at ${time}`,
           `${rate.label} · $${price}`,
           '',
-          'Reply to this text with any changes.',
+          'We will confirm it within 24 hours.',
+          'Reply here with any changes.',
         ].join('\n');
         const r = await base44.asServiceRole.functions.invoke('sendMessage', {
           customer_id: customer ? customer.id : null,

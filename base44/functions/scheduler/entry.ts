@@ -531,8 +531,8 @@ async function requestReview(base44, data, cfg, job) {
   // SMS path (Growth+ with review_request_sms toggle)
   if (smsAutomationAllowed(cfg, 'review_request_sms') && job.customer_phone) {
     const msg = reviewUrl
-      ? `Hi ${first}, your ${contact.businessName} detail is complete! We'd love your feedback — please leave us a review: ${reviewUrl} Thanks for choosing ${contact.businessName}!`
-      : `Hi ${first}, your ${contact.businessName} detail is complete! We'd love your feedback — please rate your experience by replying with a score from 1-5. Thanks for choosing ${contact.businessName}!`;
+      ? `Hi ${first}, your vehicle is completed and ready! If you have a moment, we'd love a quick review: ${reviewUrl} Thank you for choosing ${contact.businessName}.`
+      : `Hi ${first}, your vehicle is completed and ready! If you have a moment, we'd love your feedback — just reply with a score from 1-5. Thank you for choosing ${contact.businessName}.`;
     await sendTwilioSms(base44, job.customer_phone, msg, job.customer_name, 'review_request');
     sentSms = true;
   }
