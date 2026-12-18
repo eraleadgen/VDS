@@ -86,7 +86,7 @@ export default function HarborviewIntro({ onDone }) {
         </motion.p>
 
         <motion.span
-          className="mt-5 block h-px bg-hv-ivory/25"
+          className="mt-2 block h-px bg-hv-ivory/25"
           initial={{ width: 0 }}
           animate={{ width: 96 }}
           transition={{ delay: 0.95, duration: 0.8, ease: 'easeOut' }}
