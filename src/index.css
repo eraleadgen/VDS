@@ -125,8 +125,25 @@
   border-image: linear-gradient(135deg, rgb(var(--gold) / 0.6), rgba(255,255,255,0.1), rgb(var(--gold) / 0.3)) 1;
 }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
 body { overflow-x: hidden; }
+
+/* The branded loader shows only the logo and its ring — never a tap highlight, focus ring,
+   selection box or image border around it. */
+.vds-loader,
+.vds-loader * {
+  -webkit-tap-highlight-color: transparent;
+  outline: none !important;
+  border-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.vds-loader img,
+.vds-loader svg {
+  border: 0 !important;
+  box-shadow: none !important;
+  -webkit-user-drag: none;
+}
 
 .glass-panel {
   background: rgb(var(--asphalt) / 0.7);

@@ -109,7 +109,7 @@ export default function VdsTransitionOverlay({ pathKey, authLoaded, onCloseCompl
   const partEase = [0.7, 0, 0.3, 1];
 
   return (
-    <div className="fixed inset-0 z-[100] pointer-events-none overflow-hidden" style={{ background: 'transparent' }}>
+    <div className="vds-loader fixed inset-0 z-[100] pointer-events-none overflow-hidden" style={{ background: 'transparent' }}>
       {/* Black field, erased by the single growing/shrinking reveal circle */}
       <svg className="absolute inset-0" width={w} height={h} aria-hidden>
         <defs>
