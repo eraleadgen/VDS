@@ -400,6 +400,18 @@ async function actConfirmAppointment(base44, data, config, businessId) {
     }
   } catch (e) { console.error('appointment mirror update failed:', e.message); }
 
+  // The confirmation email — the real one, with the cancel button. The client already got an
+  // acknowledgement when they booked; this tells them it is locked in.
+  try {
+    const appts = await base44.asServiceRole.entities.Appointment.filter({ business_id: businessId, job_id: job.id }).catch(() => []);
+    await base44.asServiceRole.functions.invoke('sendAppointmentConfirmedEmail', {
+      job_id: job.id,
+      appointment_id: (appts || [])[0]?.id || null,
+      business_id: businessId,
+      scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
+    });
+  } catch (e) { console.error('Confirmation email failed:', e.message); }
+
   return {
     success: true, customer: job.customer_name, date: job.appointment_date,
     time: job.appointment_time, channel: delivery.channel || null,

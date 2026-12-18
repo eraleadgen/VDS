@@ -30,6 +30,7 @@ import VdsGoldSignup from './pages/VdsGoldSignup';
 import Gallery from './pages/Gallery';
 import BookAppointment from './pages/BookAppointment';
 import HarborviewPartner from './pages/HarborviewPartner';
+import CancelAppointment from './pages/CancelAppointment';
 import GoldBooking from './pages/GoldBooking';
 import SpecialistLogin from './pages/SpecialistLogin';
 import SpecialistPortal from './pages/SpecialistPortal';
@@ -113,6 +114,7 @@ const AuthenticatedApp = () => {
           <Route path="/book" element={<BookAppointment />} />
           <Route path="/harborview" element={<HarborviewPartner />} />
           <Route path="/gold-booking" element={<GoldBooking />} />
+          <Route path="/cancel-appointment" element={<CancelAppointment />} />
           <Route path="/specialist-login" element={<FeatureGate feature="specialist_portal"><SpecialistLogin /></FeatureGate>} />
           <Route path="/specialist-portal" element={<FeatureGate feature="specialist_portal"><SpecialistPortal /></FeatureGate>} />
           <Route path="/specialist-setup" element={<FeatureGate feature="specialist_portal"><SpecialistSetup /></FeatureGate>} />

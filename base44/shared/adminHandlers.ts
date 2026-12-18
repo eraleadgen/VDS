@@ -53,6 +53,16 @@ export async function adminChangeStatus(base44, body) {
   if (status === 'cancelled' || status === 'completed') {
     await removeGcalEvent(base44, appt.google_calendar_event_id);
   }
+  // ── Client confirmation email (with the cancel button) — only on the change to confirmed ──
+  if (status === 'confirmed' && appt.status !== 'confirmed') {
+    try {
+      await base44.functions.invoke('sendAppointmentConfirmedEmail', {
+        appointment_id,
+        business_id: bizId,
+        scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
+      });
+    } catch (e) { console.error('Confirmation email failed:', e.message); }
+  }
   // ── Internal cancellation notification email ──
   if (status === 'cancelled') {
     try {
@@ -394,6 +404,16 @@ export async function adminChangeJobStatus(base44, body) {
       await base44.asServiceRole.entities.Appointment.update(linked[0].id, apptUpdates);
     }
   } catch (e) { console.error('Appointment mirror sync error:', e.message); }
+  // ── Client confirmation email (with the cancel button) — only on the change to confirmed ──
+  if (status === 'appointment_confirmed' && job.status !== 'appointment_confirmed') {
+    try {
+      await base44.functions.invoke('sendAppointmentConfirmedEmail', {
+        job_id,
+        business_id: bizId,
+        scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
+      });
+    } catch (e) { console.error('Confirmation email failed:', e.message); }
+  }
   if (['cancelled','completed','awaiting_payment','review_requested'].includes(status)) {
     await removeGcalEvent(base44, job.google_calendar_event_id);
   }
