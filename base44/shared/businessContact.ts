@@ -20,6 +20,7 @@ export async function loadBusinessContact(base44, businessId = 'vds') {
   try { website = new URL(bookingUrl).origin; } catch (_) {}
   const goldSignupUrl = (cfg && cfg.website_links && cfg.website_links.gold_signup_url) || (website + '/membership');
   const websiteDisplay = website.replace(/^https?:\/\//, '');
+  const logoUrl = (cfg && cfg.logo_url) || 'https://media.base44.com/images/public/6a191df337222815cd0b1f5e/c19f07fcf_logo.png';
   const businessName = (cfg && cfg.business_name) || 'VDS Mobile';
   const legalName = (cfg && cfg.legal_name) || businessName;
   const businessNameHeader = businessName.toUpperCase().replace(/ /g, '&nbsp;');
@@ -39,5 +40,5 @@ export async function loadBusinessContact(base44, businessId = 'vds') {
     textFaint: '#64748B',
     white: '#FFFFFF',
   };
-  return { phone, phoneTel, email, website, bookingUrl, goldSignupUrl, businessName, businessNameHeader, legalName, internalEmail, conciergeName, goldLabel, tagline, theme, cfg };
+  return { phone, phoneTel, email, website, websiteDisplay, logoUrl, bookingUrl, goldSignupUrl, businessName, businessNameHeader, legalName, internalEmail, conciergeName, goldLabel, tagline, theme, cfg };
 }

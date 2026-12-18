@@ -5,6 +5,7 @@
 
 const FONT = "'Space Grotesk','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const MONO = "'Space Mono','Courier New',monospace";
+const SERIF = "'Fraunces',Georgia,'Times New Roman',serif";
 
 export function esc(s) {
   return (s || '')
@@ -16,10 +17,14 @@ export function esc(s) {
     .replace(/\//g, '&#x2F;');
 }
 
+// Spec row — the mono uppercase label on the left, the value right-aligned, separated by a
+// hairline. Matches the spec lists on the site instead of a stacked label/value pair.
 export function fieldRow(label, value, vapor) {
-  return value
-    ? `<tr><td style="padding:4px 0;"><span style="font-family:${MONO};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#94A3B8;">${label}</span><br><span style="font-size:15px;color:${vapor};font-weight:500;">${esc(value)}</span></td></tr>`
-    : '';
+  if (!value) return '';
+  return `<tr>
+      <td style="padding:11px 0;border-bottom:1px solid rgba(255,255,255,0.07);font-family:${MONO};font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:#94A3B8;white-space:nowrap;vertical-align:top;">${label}</td>
+      <td align="right" style="padding:11px 0 11px 16px;border-bottom:1px solid rgba(255,255,255,0.07);font-size:15px;line-height:22px;color:${vapor};font-weight:500;">${esc(value)}</td>
+    </tr>`;
 }
 
 // One normalized shape for a booking, built from the Appointment mirror and/or the Job, so
@@ -63,6 +68,11 @@ function section(contact, title, inner) {
 
 function shell(contact, { badge, eyebrow, heading, subline, body }) {
   const { gold, obsidian, asphalt, vapor } = contact.theme;
+  // The logo lockup is the header, exactly like the site's own top bar. The business name is
+  // the alt text, so a client with images off still knows who the mail is from.
+  const lockup = contact.logoUrl
+    ? `<img src="${contact.logoUrl}" alt="${esc(contact.businessName)}" height="30" style="display:block;height:30px;width:auto;border:0;outline:none;text-decoration:none;">`
+    : `<span style="font-size:18px;font-weight:700;letter-spacing:3px;color:#FFFFFF;">${contact.businessNameHeader}</span>`;
   return `<!DOCTYPE html>
 <html lang="en" style="margin:0;padding:0;">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"></head>
@@ -72,19 +82,20 @@ function shell(contact, { badge, eyebrow, heading, subline, body }) {
 <table role="presentation" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:${asphalt};border-radius:14px;overflow:hidden;border:1px solid rgba(212,175,55,0.15);box-shadow:0 8px 30px rgba(0,0,0,0.5);">
   <tr><td style="background-color:${obsidian};padding:22px 28px;border-bottom:2px solid ${gold};">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td style="font-size:18px;font-weight:700;letter-spacing:3px;color:#FFFFFF;">${contact.businessNameHeader}</td>
-      <td align="right" style="font-family:${MONO};font-size:11px;letter-spacing:2px;color:${gold};font-weight:700;text-transform:uppercase;">${badge}</td>
+      <td style="vertical-align:middle;">${lockup}</td>
+      <td align="right" style="vertical-align:middle;font-family:${MONO};font-size:11px;letter-spacing:2px;color:${gold};font-weight:700;text-transform:uppercase;">${badge}</td>
     </tr></table>
   </td></tr>
   <tr><td style="padding:28px 28px 6px 28px;">
     <p style="margin:0 0 6px 0;font-family:${MONO};font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${gold};font-weight:700;">${eyebrow}</p>
-    <h1 style="margin:0;font-size:24px;line-height:32px;color:${vapor};font-weight:700;">${heading}</h1>
+    <h1 style="margin:0;font-family:${SERIF};font-size:28px;line-height:36px;color:${vapor};font-weight:400;">${heading}</h1>
     ${subline ? `<p style="margin:4px 0 0 0;font-family:${MONO};font-size:13px;color:#94A3B8;">${subline}</p>` : ''}
   </td></tr>
   ${body}
   <tr><td style="background-color:${obsidian};padding:22px 28px;border-top:2px solid ${gold};">
     <p style="margin:0 0 6px 0;font-size:15px;color:${vapor};font-weight:600;">&mdash; The ${contact.businessName} Team</p>
     <p style="margin:0 0 4px 0;font-family:${MONO};font-size:13px;line-height:22px;color:#94A3B8;"><a href="sms:${esc(contact.phoneTel)}" style="color:${gold};text-decoration:none;">${esc(contact.phone)}</a></p>
+    <p style="margin:0 0 4px 0;font-family:${MONO};font-size:13px;line-height:22px;color:#94A3B8;"><a href="${esc(contact.website)}" style="color:${gold};text-decoration:none;">${esc(contact.websiteDisplay || contact.website)}</a></p>
     <p style="margin:0;font-family:${MONO};font-size:11px;color:#64748B;letter-spacing:0.5px;">&copy; ${new Date().getUTCFullYear()} ${contact.legalName.toUpperCase()}. ALL RIGHTS RESERVED.</p>
   </td></tr>
 </table>
@@ -219,6 +230,28 @@ export function buildCancelledInternalEmail(appt, contact) {
         ${fieldRow('Address', appt.address, contact.theme.vapor)}
         ${fieldRow('Assigned Specialist', appt.specialist, contact.theme.vapor)}
       </table>`),
+    ].join(''),
+  });
+}
+
+// ── Client: job complete, vehicle ready ────────────────────────────────────
+export function buildCompletionEmail(appt, contact) {
+  const { gold } = contact.theme;
+  const firstName = (appt.customer_name || '').split(' ')[0] || 'there';
+  return shell(contact, {
+    badge: 'Complete',
+    eyebrow: 'Your Vehicle Is Ready',
+    heading: `Hi ${esc(firstName)},`,
+    subline: '',
+    body: [
+      paragraph(`Your ${esc(appt.service || 'detail')} is complete and your vehicle is ready. Thank you for choosing ${esc(contact.businessName)}.`),
+      section(contact, 'Job Summary', `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        ${fieldRow('Service', appt.service, contact.theme.vapor)}
+        ${fieldRow('Vehicle', appt.vehicle, contact.theme.vapor)}
+        ${fieldRow('Date', appt.date, contact.theme.vapor)}
+        ${fieldRow('Time', appt.time, contact.theme.vapor)}
+      </table>`),
+      paragraph(`Questions or feedback? Text us at <strong style="color:${gold};">${esc(contact.phone)}</strong>.`),
     ].join(''),
   });
 }

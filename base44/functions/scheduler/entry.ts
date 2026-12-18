@@ -20,6 +20,7 @@ import {
   adminUsers, adminGcalEvents,
 } from '../../shared/adminHandlers.ts';
 import { sendCareGuideEmail, guideKeyForService } from '../../shared/careGuideEmail.ts';
+import { buildCompletionEmail } from '../../shared/appointmentEmails.ts';
 import { loadBusinessContact } from '../../shared/businessContact.ts';
 import { emailAutomationAllowed, smsAutomationAllowed } from '../../shared/automationSettings.ts';
 import { isRainBlocked } from '../../shared/weatherGuard.ts';
@@ -499,8 +500,10 @@ function buildReviewEmail(firstName, reviewUrl, contact) {
 <table role="presentation" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:${asphalt};border-radius:14px;overflow:hidden;border:1px solid rgba(212,175,55,0.15);box-shadow:0 8px 30px rgba(0,0,0,0.5);">
   <tr><td style="background-color:${obsidian};padding:22px 28px;border-bottom:2px solid ${gold};">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td style="font-size:18px;font-weight:700;letter-spacing:3px;color:#FFFFFF;">${contact.businessNameHeader}</td>
-      <td align="right" style="font-family:'Space Mono',monospace;font-size:11px;letter-spacing:2px;color:${gold};font-weight:700;text-transform:uppercase;">Review</td>
+      <td style="vertical-align:middle;">${contact.logoUrl
+        ? `<img src="${contact.logoUrl}" alt="${contact.businessName}" height="30" style="display:block;height:30px;width:auto;border:0;">`
+        : `<span style="font-size:18px;font-weight:700;letter-spacing:3px;color:#FFFFFF;">${contact.businessNameHeader}</span>`}</td>
+      <td align="right" style="vertical-align:middle;font-family:'Space Mono',monospace;font-size:11px;letter-spacing:2px;color:${gold};font-weight:700;text-transform:uppercase;">Review</td>
     </tr></table>
   </td></tr>
   <tr><td style="padding:28px 28px 6px 28px;">
@@ -632,7 +635,13 @@ async function completeJob(base44, data, cfg, job) {
         await base44.asServiceRole.integrations.Core.SendEmail({
           to: job.customer_email,
           subject: `Your ${contact.businessName} detail is complete`,
-          body: `<div style="font-family:Helvetica,Arial,sans-serif;color:#0F172A;"><p style="margin:0 0 14px 0;font-size:16px;line-height:26px;">${text}</p><p style="margin:0;font-size:15px;line-height:24px;">&mdash; The ${contact.businessName} Team</p></div>`,
+          body: buildCompletionEmail({
+            customer_name: job.customer_name,
+            service: job.service_label || job.service_package,
+            vehicle: job.vehicle_info,
+            date: job.appointment_date,
+            time: job.appointment_time,
+          }, contact),
           from_name: contact.businessName,
         });
         clientNotified = true;

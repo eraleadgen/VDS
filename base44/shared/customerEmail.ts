@@ -9,6 +9,8 @@
 // Returns { channel: 'platform'|'esp'|'none', sent: boolean, error?: string } so callers
 // can log outcomes without parsing exceptions.
 
+import { loadBusinessContact } from './businessContact.ts';
+
 async function sendViaPlatform(base44, { to, subject, html, fromName }) {
   await base44.asServiceRole.integrations.Core.SendEmail({
     to,
@@ -18,17 +20,31 @@ async function sendViaPlatform(base44, { to, subject, html, fromName }) {
   });
 }
 
-async function sendViaEsp({ to, subject, html }) {
+// The display name is the business, never the sending provider — otherwise the inbox shows
+// the ESP's name. reply_to points at the business email so a client hitting Reply reaches the
+// team rather than an unattended sending address.
+async function sendViaEsp({ to, subject, html, businessName, replyTo }) {
   const apiKey = Deno.env.get('RESEND_API_KEY');
   if (!apiKey) return { ok: false, error: 'RESEND_API_KEY not set' };
   const fromAddress = Deno.env.get('RESEND_FROM_EMAIL') || 'no-reply@detailing.app';
+  const from = businessName ? `${businessName} <${fromAddress}>` : fromAddress;
+  const post = async (fromValue) => fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: fromValue,
+      to,
+      subject,
+      html,
+      ...(replyTo ? { reply_to: replyTo } : {}),
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
   try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: fromAddress, to, subject, html }),
-      signal: AbortSignal.timeout(15000),
-    });
+    let res = await post(from);
+    // A sender address that rejects a display name still delivers bare — never lose the mail
+    // over the label.
+    if (!res.ok && from !== fromAddress) res = await post(fromAddress);
     if (!res.ok) {
       const text = await res.text();
       return { ok: false, error: `Resend ${res.status}: ${text}` };
@@ -39,6 +55,15 @@ async function sendViaEsp({ to, subject, html }) {
   }
 }
 
+// Business identity for the sender line, read once per business per warm function instance.
+const _brands = {};
+async function brandFor(base44, businessId) {
+  if (_brands[businessId]) return _brands[businessId];
+  try { _brands[businessId] = await loadBusinessContact(base44, businessId); }
+  catch { _brands[businessId] = { businessName: 'VDS Mobile', internalEmail: '' }; }
+  return _brands[businessId];
+}
+
 export async function sendCustomerEmail(base44, { to, subject, html, fromName, businessId = 'vds' }) {
   if (!to) return { channel: 'none', sent: false, error: 'no recipient' };
 
@@ -46,12 +71,17 @@ export async function sendCustomerEmail(base44, { to, subject, html, fromName, b
   // not actually deliver to and still return without an error, which left the business
   // inbox with no booking notification at all. The verified Resend domain answers with a
   // real status, so it is the reliable first attempt and the platform is the fallback.
-  const esp = await sendViaEsp({ to, subject, html });
+  const brand = await brandFor(base44, businessId);
+  const esp = await sendViaEsp({
+    to, subject, html,
+    businessName: fromName || brand.businessName,
+    replyTo: brand.internalEmail || undefined,
+  });
   if (esp.ok) return { channel: 'esp', sent: true };
   console.error('ESP send failed, falling back to platform SendEmail:', esp.error);
 
   try {
-    await sendViaPlatform(base44, { to, subject, html, fromName });
+    await sendViaPlatform(base44, { to, subject, html, fromName: fromName || brand.businessName });
     return { channel: 'platform', sent: true };
   } catch (e) {
     console.error('platform SendEmail failed too:', e.message);
