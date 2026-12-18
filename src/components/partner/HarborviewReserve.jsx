@@ -4,18 +4,17 @@ import { Check, Loader2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import HarborviewSchedule from '@/components/partner/HarborviewSchedule';
 
-// The Harborview booking form. Four short steps: the rate, the car, the day, and how to reach
-// the client. Availability comes from the live calendar; the price is always resolved
-// server-side from the partner rate card.
-const EMPTY = { year: '', make: '', model: '', color: '', first_name: '', last_name: '', phone: '' };
+// The Harborview booking form — rate, car, day, contact. Availability comes from the live
+// calendar; the price is always resolved server-side from the partner rate card.
+const EMPTY = { year: '', make: '', model: '', first_name: '', last_name: '', phone: '' };
 
 const inputClass =
-  'w-full border-b border-vapor/15 bg-transparent py-2.5 text-[15px] text-vapor placeholder:text-vapor/20 outline-none transition-colors focus:border-gold';
+  'w-full border-b border-vapor/15 bg-transparent py-2 text-[15px] text-vapor placeholder:text-vapor/20 outline-none transition-colors focus:border-gold';
 
 function Field({ label, required, children }) {
   return (
     <div>
-      <label className="mb-2 block font-mono-tech text-[10px] uppercase tracking-[0.18em] text-vapor/35">
+      <label className="mb-1.5 block font-mono-tech text-[9px] uppercase tracking-[0.16em] text-vapor/35">
         {label}
         {required && <span className="text-gold"> *</span>}
       </label>
@@ -24,22 +23,19 @@ function Field({ label, required, children }) {
   );
 }
 
-function Section({ n, title, children }) {
+function Section({ title, children }) {
   return (
-    <div className="mt-7 first:mt-0">
-      <div className="mb-4 flex items-baseline gap-3">
-        <span className="font-mono-tech text-[10px] tracking-[0.18em] text-gold/70">{n}</span>
-        <span className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-vapor/40">{title}</span>
-        <span className="h-px flex-1 bg-vapor/10" />
-      </div>
+    <div className="mt-6 first:mt-0">
+      <p className="mb-3 font-mono-tech text-[9px] uppercase tracking-[0.16em] text-vapor/35">
+        {title}
+      </p>
       {children}
     </div>
   );
 }
 
-export default function HarborviewReserve({
-  rates, partnerCode, selectedRate, onSelectRate, openWeekdays, phone,
-}) {
+export default function HarborviewReserve({ rates, partnerCode, openWeekdays, phone }) {
+  const [selectedRate, setSelectedRate] = useState('');
   const [form, setForm] = useState(EMPTY);
   const [date, setDate] = useState(null);
   const [time, setTime] = useState('');
@@ -75,7 +71,7 @@ export default function HarborviewReserve({
         year: form.year.trim(),
         make: form.make.trim(),
         model: form.model.trim(),
-        color: form.color.trim(),
+        color: '',
         date: format(date, 'yyyy-MM-dd'),
         time,
       });
@@ -91,76 +87,82 @@ export default function HarborviewReserve({
 
   if (result) {
     return (
-      <div className="border border-gold/25 bg-asphalt p-6 sm:p-8">
-        <span className="flex h-11 w-11 items-center justify-center rounded-full border border-gold/40">
-          <Check size={18} className="text-gold" />
+      <div className="border border-gold/25 bg-asphalt p-5 sm:p-7">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full border border-gold/40">
+          <Check size={15} className="text-gold" />
         </span>
-        <h3 className="mt-6 font-display text-2xl leading-tight text-vapor sm:text-3xl">
-          Your detail is booked.
-        </h3>
-        <p className="mt-3 text-sm leading-relaxed text-vapor/55">
-          Thank you, {form.first_name.trim()}. We have you on the calendar — the team will confirm
+        <h2 className="mt-5 font-display text-xl leading-tight text-vapor sm:text-2xl">
+          Your detail is reserved.
+        </h2>
+        <p className="mt-2 text-[13px] leading-relaxed text-vapor/55">
+          Thank you, {form.first_name.trim()}. Your appointment is on our calendar. We will confirm
           by text at {form.phone.trim()}.
         </p>
-        <dl className="mt-7 divide-y divide-vapor/10 border-t border-vapor/10">
+        <dl className="mt-6 divide-y divide-vapor/10 border-t border-vapor/10">
           {[
             ['Rate', result.rate_label],
             ['Vehicle', result.vehicle],
-            ['Day', date ? format(date, 'EEEE, MMMM d') : ''],
+            ['Date', date ? format(date, 'EEEE, MMMM d') : ''],
             ['Time', time],
             ['Price', `$${result.price}`],
           ].map(([k, v]) => (
-            <div key={k} className="flex items-baseline justify-between gap-4 py-3">
-              <dt className="font-mono-tech text-[10px] uppercase tracking-[0.16em] text-vapor/35">{k}</dt>
-              <dd className="text-right font-display text-base text-vapor">{v}</dd>
+            <div key={k} className="flex items-baseline justify-between gap-4 py-2.5">
+              <dt className="font-mono-tech text-[9px] uppercase tracking-[0.16em] text-vapor/35">{k}</dt>
+              <dd className="text-right font-display text-[15px] text-vapor">{v}</dd>
             </div>
           ))}
         </dl>
-        <p className="mt-6 font-mono-tech text-[10px] uppercase tracking-[0.16em] text-vapor/25">
-          Harborview Private preferred rate
+        <p className="mt-5 font-mono-tech text-[9px] uppercase tracking-[0.16em] text-vapor/25">
+          Harborview client rate
         </p>
       </div>
     );
   }
 
   return (
-    <form onSubmit={submit} className="border border-vapor/10 bg-asphalt/80 p-5 sm:p-7">
-      <Section n="01" title="Your rate">
-        <div className="grid grid-cols-2 gap-2.5">
-          {rates.map((r) => {
-            const active = selectedRate === r.key;
-            return (
-              <button
-                key={r.id || r.key}
-                type="button"
-                onClick={() => { onSelectRate(r.key); setTime(''); }}
-                aria-pressed={active}
-                className={`border px-3 py-3 text-left transition-colors ${
-                  active ? 'border-gold bg-gold/10' : 'border-vapor/15 hover:border-vapor/35'
-                }`}
-              >
-                <span
-                  className={`block font-mono-tech text-[9px] uppercase leading-tight tracking-[0.14em] ${
-                    active ? 'text-gold' : 'text-vapor/40'
+    <form onSubmit={submit} className="border border-vapor/10 bg-asphalt/70 p-4 sm:p-7">
+      <Section title="Your rate">
+        {rates.length > 0 ? (
+          <div className="grid grid-cols-2 gap-2">
+            {rates.map((r) => {
+              const active = selectedRate === r.key;
+              return (
+                <button
+                  key={r.id || r.key}
+                  type="button"
+                  onClick={() => { setSelectedRate(r.key); setTime(''); }}
+                  aria-pressed={active}
+                  className={`border px-3 py-2.5 text-left transition-colors ${
+                    active ? 'border-gold bg-gold/10' : 'border-vapor/15 hover:border-vapor/35'
                   }`}
                 >
-                  {r.label}
-                </span>
-                <span
-                  className={`mt-1.5 block font-display text-2xl leading-none ${
-                    active ? 'text-vapor' : 'text-vapor/70'
-                  }`}
-                >
-                  ${r.price}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                  <span
+                    className={`block font-mono-tech text-[9px] uppercase leading-tight tracking-[0.12em] ${
+                      active ? 'text-gold' : 'text-vapor/40'
+                    }`}
+                  >
+                    {r.label}
+                  </span>
+                  <span
+                    className={`mt-1 block font-display text-xl leading-none ${
+                      active ? 'text-vapor' : 'text-vapor/70'
+                    }`}
+                  >
+                    ${r.price}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex h-16 items-center justify-center">
+            <div className="vds-spin h-4 w-4 rounded-full border-2 border-vapor/15 border-t-gold" />
+          </div>
+        )}
       </Section>
 
-      <Section n="02" title="Your vehicle">
-        <div className="grid grid-cols-3 gap-4">
+      <Section title="Your vehicle">
+        <div className="grid grid-cols-3 gap-3">
           <Field label="Year" required>
             <input value={form.year} onChange={set('year')} inputMode="numeric" maxLength={4} placeholder="2022" className={inputClass} />
           </Field>
@@ -171,14 +173,9 @@ export default function HarborviewReserve({
             <input value={form.model} onChange={set('model')} placeholder="X5" className={inputClass} />
           </Field>
         </div>
-        <div className="mt-5">
-          <Field label="Color (optional)">
-            <input value={form.color} onChange={set('color')} placeholder="Black" className={inputClass} />
-          </Field>
-        </div>
       </Section>
 
-      <Section n="03" title="Day & time">
+      <Section title="Date & time">
         <HarborviewSchedule
           openWeekdays={openWeekdays}
           classification={rate?.classifications?.[0] || 'sedan'}
@@ -187,13 +184,13 @@ export default function HarborviewReserve({
           selectedTime={time}
           onSelectTime={setTime}
         />
-        <p className="mt-3 font-mono-tech text-[9px] uppercase leading-relaxed tracking-[0.14em] text-vapor/25">
-          Mon–Fri, 9am–5pm · Rainy days are not bookable
+        <p className="mt-2.5 font-mono-tech text-[9px] uppercase leading-relaxed tracking-[0.12em] text-vapor/25">
+          Monday to Friday, 9am–5pm · Rainy days are not booked
         </p>
       </Section>
 
-      <Section n="04" title="Your details">
-        <div className="grid grid-cols-2 gap-4">
+      <Section title="Your details">
+        <div className="grid grid-cols-2 gap-3">
           <Field label="First name" required>
             <input value={form.first_name} onChange={set('first_name')} autoComplete="given-name" placeholder="Alex" className={inputClass} />
           </Field>
@@ -201,7 +198,7 @@ export default function HarborviewReserve({
             <input value={form.last_name} onChange={set('last_name')} autoComplete="family-name" placeholder="Morgan" className={inputClass} />
           </Field>
         </div>
-        <div className="mt-5">
+        <div className="mt-4">
           <Field label="Phone" required>
             <input value={form.phone} onChange={set('phone')} type="tel" inputMode="tel" autoComplete="tel" placeholder="(404) 555-0134" className={inputClass} />
           </Field>
@@ -209,21 +206,20 @@ export default function HarborviewReserve({
       </Section>
 
       {error && (
-        <p className="mt-6 border-l-2 border-gold/60 pl-3 text-sm leading-relaxed text-vapor/70">{error}</p>
+        <p className="mt-5 border-l-2 border-gold/60 pl-3 text-[13px] leading-relaxed text-vapor/70">{error}</p>
       )}
 
       <button
         type="submit"
         disabled={!ready || busy}
-        className="mt-7 flex w-full items-center justify-center gap-2.5 bg-gold px-6 py-4 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-obsidian transition-colors hover:bg-gold-light disabled:cursor-not-allowed disabled:bg-vapor/10 disabled:text-vapor/30"
+        className="mt-6 flex w-full items-center justify-center gap-2 bg-gold px-5 py-3.5 font-mono-tech text-[10px] uppercase tracking-[0.18em] text-obsidian transition-colors hover:bg-gold-light disabled:cursor-not-allowed disabled:bg-vapor/10 disabled:text-vapor/30"
       >
-        {busy ? <Loader2 size={14} className="animate-spin" /> : null}
-        {busy ? 'Reserving…' : rate ? `Reserve at $${rate.price}` : 'Reserve your detail'}
+        {busy ? <Loader2 size={13} className="animate-spin" /> : null}
+        {busy ? 'Reserving…' : rate ? `Reserve · $${rate.price}` : 'Reserve your detail'}
       </button>
 
-      <p className="mt-4 text-center font-mono-tech text-[9px] uppercase leading-relaxed tracking-[0.14em] text-vapor/25">
-        No payment now · The team confirms by phone
-        {phone ? ` · ${phone}` : ''}
+      <p className="mt-3 text-center font-mono-tech text-[9px] uppercase leading-relaxed tracking-[0.12em] text-vapor/25">
+        No payment today · We confirm by phone{phone ? ` · ${phone}` : ''}
       </p>
     </form>
   );

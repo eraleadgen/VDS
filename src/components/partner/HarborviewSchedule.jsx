@@ -13,7 +13,7 @@ const TIME_SLOTS = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2
 const WEEKDAY_KEY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const HORIZON_DAYS = 60;
 
-const label = 'mb-2 block font-mono-tech text-[10px] uppercase tracking-[0.18em] text-vapor/35';
+const label = 'mb-1.5 block font-mono-tech text-[9px] uppercase tracking-[0.16em] text-vapor/35';
 
 export default function HarborviewSchedule({
   openWeekdays, classification, selectedDate, onSelectDate, selectedTime, onSelectTime,
@@ -68,7 +68,7 @@ export default function HarborviewSchedule({
     <div>
       <p className={label}>Date <span className="text-gold">*</span></p>
 
-      <div className="border border-vapor/10 bg-obsidian/60 p-4 sm:p-5">
+      <div className="border border-vapor/10 bg-obsidian/60 p-3 sm:p-4">
         <div className="mb-3 flex items-center justify-between">
           <button
             type="button"
@@ -110,7 +110,7 @@ export default function HarborviewSchedule({
                 type="button"
                 disabled={unavailable}
                 onClick={() => onSelectDate(day)}
-                className={`flex h-10 w-full items-center justify-center rounded-sm font-mono-tech text-[13px] transition-colors ${
+                className={`flex h-9 w-full items-center justify-center rounded-sm font-mono-tech text-[12px] transition-colors ${
                   selected
                     ? 'bg-gold font-bold text-obsidian'
                     : unavailable
@@ -156,7 +156,7 @@ export default function HarborviewSchedule({
                       type="button"
                       disabled={booked}
                       onClick={() => onSelectTime(slot)}
-                      className={`border py-3 font-mono-tech text-[11px] tracking-wide transition-colors ${
+                      className={`border py-2.5 font-mono-tech text-[10px] tracking-wide transition-colors ${
                         booked
                           ? 'cursor-not-allowed border-vapor/5 text-vapor/15 line-through'
                           : selectedTime === slot

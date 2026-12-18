@@ -1,47 +1,48 @@
 import { ArrowRight } from 'lucide-react';
 
-// VDS-branded hero for the Harborview partner page — a short, quiet opening:
-// who we are, why they're here, and one way forward.
+// VDS-branded hero for the Harborview partner page. The photograph carries the page: the
+// overlay stays light through the middle so the car reads, and darkens only at the top for the
+// lockup and at the bottom for the copy.
 export default function HarborviewHero({ heroImage, logoUrl, businessName }) {
   return (
-    <section className="relative isolate overflow-hidden bg-obsidian">
+    <section className="relative isolate flex min-h-[470px] overflow-hidden bg-obsidian sm:min-h-[540px]">
       {heroImage && (
         <img
           src={heroImage}
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover opacity-40"
+          className="absolute inset-0 h-full w-full object-cover object-[70%_45%] sm:object-center"
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-r from-obsidian via-obsidian/92 to-obsidian/30" />
-      <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/30 to-obsidian/70" />
+      <div className="absolute inset-0 bg-gradient-to-b from-obsidian/80 via-obsidian/25 to-obsidian" />
 
-      <div className="relative mx-auto max-w-6xl px-6 pb-14 pt-10 sm:px-8 sm:pb-24 sm:pt-16">
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-between px-6 py-7 sm:px-8 sm:py-10">
         <div className="flex items-center gap-3">
-          <img src={logoUrl} alt={businessName} className="h-8 w-auto" />
-          <span className="h-4 w-px bg-vapor/20" />
-          <p className="font-mono-tech text-[10px] uppercase tracking-[0.2em] text-gold">
-            For Harborview Private
+          <img src={logoUrl} alt={businessName} className="h-7 w-auto" />
+          <span className="h-3.5 w-px bg-vapor/25" />
+          <p className="font-mono-tech text-[9px] uppercase tracking-[0.18em] text-gold">
+            For Harborview Clients
           </p>
         </div>
 
-        <h1 className="mt-12 max-w-xl font-display text-[2.5rem] leading-[1.03] tracking-[-0.01em] text-vapor sm:text-6xl">
-          A flawless finish.
-          <span className="mt-1 block italic text-gold">At your door.</span>
-        </h1>
+        <div>
+          <h1 className="max-w-lg font-display text-[1.75rem] leading-[1.1] tracking-[-0.01em] text-vapor sm:text-5xl">
+            Mobile detailing, at your door.
+          </h1>
 
-        <p className="mt-5 max-w-md text-[15px] leading-[1.7] text-vapor/55 sm:text-base">
-          Mobile detailing at your home or office, anywhere in Metro Atlanta — at a preferred
-          flat rate for Harborview clients.
-        </p>
+          <p className="mt-3 max-w-sm text-[13px] leading-[1.65] text-vapor/60 sm:mt-4 sm:text-base">
+            Preferred rates for Harborview clients. We come to your home or office, anywhere in
+            Metro Atlanta.
+          </p>
 
-        <a
-          href="#reserve"
-          className="group mt-8 inline-flex items-center justify-center gap-2.5 bg-gold px-7 py-4 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-obsidian transition-colors hover:bg-gold-light"
-        >
-          Reserve a detail
-          <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
-        </a>
+          <a
+            href="#reserve"
+            className="group mt-6 inline-flex items-center justify-center gap-2 bg-gold px-6 py-3.5 font-mono-tech text-[10px] uppercase tracking-[0.18em] text-obsidian transition-colors hover:bg-gold-light"
+          >
+            Reserve a detail
+            <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
+          </a>
+        </div>
       </div>
     </section>
   );
