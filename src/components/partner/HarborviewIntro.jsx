@@ -76,21 +76,26 @@ export default function HarborviewIntro({ onDone }) {
           </text>
         </svg>
 
-        <motion.p
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.8, duration: 0.7, ease: 'easeOut' }}
-          className="mt-1 font-mono-tech text-[9px] uppercase tracking-[0.42em] text-hv-ivory/60"
-        >
-          Harborview Private
-        </motion.p>
+        {/* The wrapper shrink-wraps the wordmark, so the rule grows to exactly the length of the
+            text instead of a fixed guess. The calc drops the trailing letter-space the tracking
+            adds after the last character. */}
+        <div className="mt-1 flex w-fit flex-col">
+          <motion.p
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.8, duration: 0.7, ease: 'easeOut' }}
+            className="font-mono-tech text-[9px] uppercase tracking-[0.42em] text-hv-ivory/60"
+          >
+            Harborview Private
+          </motion.p>
 
-        <motion.span
-          className="mt-2 block h-px bg-hv-ivory/25"
-          initial={{ width: 0 }}
-          animate={{ width: 96 }}
-          transition={{ delay: 0.95, duration: 0.8, ease: 'easeOut' }}
-        />
+          <motion.span
+            className="mt-2 block h-px w-[calc(100%-0.42em)] origin-left bg-hv-ivory/25"
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ delay: 0.95, duration: 0.8, ease: 'easeOut' }}
+          />
+        </div>
       </motion.div>
     </motion.div>
   );
