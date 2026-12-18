@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.39';
 import { resolveBusinessIdFromHost } from '../../shared/tenantContext.ts';
+import { isRainBlocked } from '../../shared/weatherGuard.ts';
 
 // Public availability endpoint for the booking calendar.
 // GoHighLevel has been fully removed — availability is now resolved by the ERA Core
@@ -52,13 +53,22 @@ Deno.serve(async (req) => {
     const availableSet = new Set(slots.map(s => toAmPm(s.time)).filter(Boolean));
 
     const bookedSlots = TIME_SLOTS.filter(s => !availableSet.has(s));
-    // A day the forecast says will rain comes back from the scheduler with reason 'rain' —
-    // every slot shows as taken so the customer picks another day.
-    const rainBlocked = data?.reason === 'rain';
+
+    // Rain guard, checked here as well as inside the scheduler: the scheduler reports the day
+    // as 'rain' when its own forecast read succeeds, and this endpoint re-checks the same shared
+    // guard so a stale scheduler build (or one failed forecast read) can never leave rainy days
+    // bookable on the calendar.
+    let tz = 'America/New_York';
+    try {
+      const cfgs = await base44.asServiceRole.entities.BusinessConfig.filter({ business_id: businessId, is_active: true });
+      tz = (cfgs && cfgs[0] && cfgs[0].timezone) || tz;
+    } catch (e) { console.error('getCalendarAvailability config load failed:', e.message); }
+
+    const rainBlocked = (data?.reason === 'rain') || (await isRainBlocked(date, tz));
     return Response.json({ bookedSlots: rainBlocked ? TIME_SLOTS : bookedSlots, rainBlocked });
   } catch (error) {
     console.error('getCalendarAvailability error:', error.message);
     // On any failure, surface no booked slots rather than blocking all booking.
-    return Response.json({ bookedSlots: [] });
+    return Response.json({ bookedSlots: [], rainBlocked: false });
   }
 });
