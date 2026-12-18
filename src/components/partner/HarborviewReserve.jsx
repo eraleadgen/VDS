@@ -114,7 +114,7 @@ export default function HarborviewReserve({ rates, partnerCode, openWeekdays, ph
           ))}
         </dl>
         <p className="mt-5 font-mono-tech text-[9px] uppercase tracking-[0.16em] text-vapor/25">
-          Harborview client rate
+          Harborview Private rate
         </p>
       </div>
     );

@@ -145,7 +145,12 @@ const AuthenticatedApp = () => {
 
   return (
     <>
-      <VdsTransitionOverlay authLoaded={authLoaded} pathKey={location.pathname} onCloseComplete={handleCloseComplete} />
+      <VdsTransitionOverlay
+        authLoaded={authLoaded}
+        pathKey={location.pathname}
+        suppressed={location.pathname === '/harborview'}
+        onCloseComplete={handleCloseComplete}
+      />
       {content}
     </>
   );

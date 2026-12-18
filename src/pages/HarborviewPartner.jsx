@@ -4,6 +4,7 @@ import { setPartnerRef } from '@/lib/partnerRef';
 import { useBusinessConfig } from '@/lib/BusinessConfigContext';
 import Footer from '@/components/vds/Footer';
 import HarborviewHero from '@/components/partner/HarborviewHero';
+import HarborviewIntro from '@/components/partner/HarborviewIntro';
 import HarborviewReserve from '@/components/partner/HarborviewReserve';
 
 // Preferred-rate landing page for Harborview clients. Two things only: the photograph, and the
@@ -15,6 +16,8 @@ const HERO_IMAGE = 'https://media.base44.com/images/public/6a191df337222815cd0b1
 export default function HarborviewPartner() {
   const config = useBusinessConfig();
   const [rates, setRates] = useState([]);
+  // The opening curtain plays on arrival; the hero then enters as it lifts.
+  const [introDone, setIntroDone] = useState(false);
 
   useEffect(() => {
     // Persist attribution immediately so the code survives if the visitor browses elsewhere first.
@@ -29,10 +32,13 @@ export default function HarborviewPartner() {
 
   return (
     <div className="min-h-screen bg-obsidian">
+      <HarborviewIntro onDone={() => setIntroDone(true)} />
+
       <HarborviewHero
         heroImage={HERO_IMAGE}
         logoUrl={config?.logo_url || LOGO}
         businessName={config?.business_name || 'VDS'}
+        animate={introDone}
       />
 
       <section id="reserve" className="scroll-mt-4">

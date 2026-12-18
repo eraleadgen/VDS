@@ -19,7 +19,7 @@ import { useBusinessConfig } from '@/lib/BusinessConfigContext';
 //
 // phase: 'hold' (closed, waiting to open) → 'opening' (reveal) → 'done' (unmounted);
 //        on nav: 'closing' (circle shrinks to center) → 'hold' → 'opening' → 'done'.
-export default function VdsTransitionOverlay({ pathKey, authLoaded, onCloseComplete }) {
+export default function VdsTransitionOverlay({ pathKey, authLoaded, onCloseComplete, suppressed = false }) {
   const config = useBusinessConfig();
   const configLoaded = !!config;
   const logoUrl = config?.logo_url || '';
@@ -92,6 +92,13 @@ export default function VdsTransitionOverlay({ pathKey, authLoaded, onCloseCompl
     return () => clearTimeout(t);
   }, [phase]);
 
+  // A route with its own branded opening (the Harborview partner page) steps aside so the
+  // visitor sees one intro, not two. The route still commits straight away.
+  useEffect(() => {
+    if (suppressed) onCloseCompleteRef.current?.();
+  }, [suppressed, pathKey]);
+
+  if (suppressed) return null;
   if (phase === 'done') return null;
 
   const isOpen = phase === 'opening';
