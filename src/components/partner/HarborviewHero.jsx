@@ -31,7 +31,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
           className="flex flex-col items-center gap-2"
         >
           <img src={logoUrl} alt={businessName} className="h-11 w-auto sm:h-14" />
-          <p className="font-mono-tech text-[9px] uppercase tracking-[0.3em] text-gold sm:text-[10px]">
+          <p className="font-mono-tech text-[9px] uppercase tracking-[0.3em] text-hv-ivory/80 sm:text-[10px]">
             Harborview Private
           </p>
         </motion.div>

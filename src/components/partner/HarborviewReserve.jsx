@@ -92,7 +92,7 @@ export default function HarborviewReserve({ rates, partnerCode, openWeekdays, ph
         <span className="flex h-9 w-9 items-center justify-center rounded-full border border-gold/40">
           <Check size={15} className="text-gold" />
         </span>
-        <h2 className="mt-5 font-display text-xl leading-tight text-vapor sm:text-2xl">
+        <h2 className="mt-5 font-display text-xl leading-tight text-hv-ivory sm:text-2xl">
           Your detail is reserved.
         </h2>
         <p className="mt-2 text-[13px] leading-relaxed text-vapor/55">
