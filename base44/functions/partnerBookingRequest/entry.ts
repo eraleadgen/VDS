@@ -18,6 +18,7 @@ import { rateLimit, clientIp } from '../../shared/rateLimit.ts';
 import { loadBusinessContact } from '../../shared/businessContact.ts';
 import { isRainBlocked } from '../../shared/weatherGuard.ts';
 import { gcal } from '../../shared/gcal.ts';
+import { sendCustomerEmail } from '../../shared/customerEmail.ts';
 
 const MONO = "'Space Mono','Courier New',monospace";
 const SERIF = "'Fraunces',Georgia,serif";
@@ -383,20 +384,49 @@ Deno.serve(async (req) => {
       }
     } catch (e) { console.error('Partner attribution failed:', e.message); }
 
-    // ── Internal notification ──────────────────────────────────────────────
+    // ── Client text + internal notification ────────────────────────────────
+    // The client gives only a phone number here, so the text is their confirmation. It goes
+    // through the Communication Rules Engine like every other outbound message.
     let emailed = false;
+    let texted = false;
+    const contact = await loadBusinessContact(base44, businessId);
+
+    if (appt) {
+      try {
+        const dayLabel = new Date(`${date}T12:00:00`).toLocaleDateString('en-US', {
+          weekday: 'long', month: 'long', day: 'numeric',
+        });
+        const msg = `Hi ${firstName}, your ${contact.businessName} detail is confirmed for ${dayLabel} at ${time} — ${rate.label}, $${price}. Reply here or call ${contact.phone} to change it.`;
+        const r = await base44.asServiceRole.functions.invoke('sendMessage', {
+          customer_id: customer ? customer.id : null,
+          customer_phone: phoneDigits,
+          customer_name: fullName,
+          message_type: 'booking_confirmation',
+          content: msg,
+          business_id: businessId,
+          scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
+        });
+        const d = r?.data || r;
+        texted = d?.sent === true;
+        if (!texted) console.error('Client confirmation text not sent:', d?.reason || d?.error || JSON.stringify(d));
+      } catch (e) { console.error('Client confirmation text failed:', e.message); }
+    }
+
+    // Internal notification — same hybrid delivery (platform, then ESP) as every other
+    // notification, so the business inbox actually receives it.
     try {
-      const contact = await loadBusinessContact(base44, businessId);
-      await base44.asServiceRole.integrations.Core.SendEmail({
+      const r = await sendCustomerEmail(base44, {
         to: contact.internalEmail,
         subject: `${partnerName} booking — ${fullName} — ${date} ${time}`,
-        body: buildTeamEmail({
+        html: buildTeamEmail({
           contact, name: fullName, phone: phoneDigits, vehicle: vehicleInfo,
           rateLabel: rate.label, price, partnerName, dateLabel: date, time,
         }),
-        from_name: contact.businessName,
+        fromName: contact.businessName,
+        businessId,
       });
-      emailed = true;
+      emailed = r.sent;
+      if (!r.sent) console.error('Team notification failed:', r.error);
     } catch (e) { console.error('Team notification failed:', e.message); }
 
     // ── Audit trail ────────────────────────────────────────────────────────
@@ -409,7 +439,7 @@ Deno.serve(async (req) => {
         entity_id: job ? job.id : null,
         customer_id: customer ? customer.id : null,
         description: `${partnerName} booking from ${fullName} — ${date} ${time} — ${rate.label} $${price}`,
-        metadata: { partner_code, rate_key, source: 'partner_landing_page', date, time, emailed },
+        metadata: { partner_code, rate_key, source: 'partner_landing_page', date, time, emailed, texted },
       });
     } catch (e) { console.error('logEvent failed:', e.message); }
 
@@ -422,6 +452,8 @@ Deno.serve(async (req) => {
       rate_label: rate.label,
       date,
       time,
+      texted,
+      emailed,
     });
   } catch (error) {
     console.error('partnerBookingRequest error:', error.message);
