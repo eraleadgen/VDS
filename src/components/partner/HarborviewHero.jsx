@@ -48,7 +48,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
             <img
               src={logoUrl}
               alt={businessName}
-              className="h-14 w-auto mix-blend-screen drop-shadow-[0_1px_8px_rgba(0,0,0,0.5)] sm:h-16"
+              className="hv-logo-shimmer h-14 w-auto mix-blend-screen sm:h-16"
             />
             <p className="-mt-1 font-mono-tech text-[9px] uppercase tracking-[0.3em] text-hv-ivory/80 sm:text-[10px]">
               Harborview Private
@@ -60,7 +60,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
       <div className={`relative -mt-3 px-6 pb-8 text-center sm:pb-12 ${animate ? '' : 'invisible'}`}>
         <motion.h1
           {...enter(0.25)}
-          className="whitespace-nowrap font-mono-tech text-[clamp(0.7rem,3.4vw,1.25rem)] uppercase leading-[1.25] tracking-[0.12em] text-gold sm:tracking-[0.16em]"
+          className="gold-shine-text whitespace-nowrap font-mono-tech text-[clamp(0.7rem,3.4vw,1.25rem)] uppercase leading-[1.25] tracking-[0.12em] sm:tracking-[0.16em]"
         >
           Protect your automotive investment.
         </motion.h1>

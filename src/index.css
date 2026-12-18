@@ -133,6 +133,18 @@
   animation: goldShine 6s linear infinite;
 }
 
+/* Harborview hero lockup: the chrome wordmark catches light in slow passes. Its plate is
+   blended away with screen, so the shimmer rides on the letters as a brightness/glow lift
+   rather than an overlay band that would show as a rectangle over the plate. */
+@keyframes hvLogoShimmer {
+  0%, 100% { filter: brightness(1) drop-shadow(0 1px 8px rgba(0,0,0,0.5)); }
+  50%      { filter: brightness(1.32) drop-shadow(0 0 10px rgba(208,165,57,0.35)); }
+}
+.hv-logo-shimmer { animation: hvLogoShimmer 5.5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .hv-logo-shimmer { animation: none; }
+}
+
 .gold-shimmer {
   background: linear-gradient(90deg, rgb(var(--gold)) 0%, rgb(var(--gold-light)) 40%, rgb(var(--gold)) 60%, rgb(var(--gold-dark)) 100%);
   background-size: 200% auto;
