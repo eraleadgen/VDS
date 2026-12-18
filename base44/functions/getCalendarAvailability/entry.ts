@@ -52,7 +52,10 @@ Deno.serve(async (req) => {
     const availableSet = new Set(slots.map(s => toAmPm(s.time)).filter(Boolean));
 
     const bookedSlots = TIME_SLOTS.filter(s => !availableSet.has(s));
-    return Response.json({ bookedSlots });
+    // A day the forecast says will rain comes back from the scheduler with reason 'rain' —
+    // every slot shows as taken so the customer picks another day.
+    const rainBlocked = data?.reason === 'rain';
+    return Response.json({ bookedSlots: rainBlocked ? TIME_SLOTS : bookedSlots, rainBlocked });
   } catch (error) {
     console.error('getCalendarAvailability error:', error.message);
     // On any failure, surface no booked slots rather than blocking all booking.

@@ -1,0 +1,44 @@
+{
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 7 * * *",
+      "one_time_date": null,
+      "timezone": "America/New_York",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "description": "Every morning at 7am Eastern, flags booked appointments the forecast says will rain (50%+) and emails the team so they can reschedule.",
+  "name": "Rain Risk Check",
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "rain_risk_check",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "check_rain": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "checkWeatherRisk"
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Check the forecast",
+            "description": "Flag rainy appointments and email the team"
+          }
+        }
+      }
+    ]
+  }
+}

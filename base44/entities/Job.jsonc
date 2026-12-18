@@ -223,6 +223,11 @@
         "sold"
       ],
       "description": "Consultation outcome for ceramic coating / paint correction consultation jobs. Updated by admin or the assigned specialist; visible across the admin, specialist, and partner portals in real time. Defaults to 'pending' for consultation-type jobs until set."
+    },
+    "weather_risk": {
+      "type": "boolean",
+      "default": false,
+      "description": "True when the forecast shows a high chance of rain on this job's date. Set and cleared by the daily rain check (checkWeatherRisk), which also emails the team the first time a job is flagged."
     }
   },
   "required": [

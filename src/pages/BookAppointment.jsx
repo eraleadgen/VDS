@@ -58,6 +58,7 @@ export default function BookAppointment() {
   const [selectedDay, setSelectedDay] = useState(null);
   const [bookedSlots, setBookedSlots] = useState([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
+  const [rainBlocked, setRainBlocked] = useState(false);
   const [smsConsent, setSmsConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -253,6 +254,7 @@ export default function BookAppointment() {
     setSelectedDay(day);
     setForm(f => ({ ...f, preferred_date: format(day, 'yyyy-MM-dd'), preferred_time: '' }));
     setBookedSlots([]);
+    setRainBlocked(false);
     if (primaryService) {
       const vt = isConsultation ? 'standard' : pricingGroup;
       if (vt) {
@@ -262,6 +264,7 @@ export default function BookAppointment() {
             service_type: primaryService, vehicle_type: vt, date: format(day, 'yyyy-MM-dd'), vehicle_count: 1,
           });
           setBookedSlots(res.data?.bookedSlots || []);
+          setRainBlocked(!!res.data?.rainBlocked);
         } catch (err) { console.error('Availability fetch error:', err); }
         finally { setLoadingSlots(false); }
       }
@@ -523,6 +526,11 @@ export default function BookAppointment() {
                     selectedTime={form.preferred_time} onSelectTime={(t) => setForm(f => ({ ...f, preferred_time: t }))}
                     today={today} isConsultation={isConsultation}
                   />
+                  {rainBlocked && !loadingSlots && (
+                    <p className="mt-3 text-xs font-mono-tech tracking-widest text-gold/70">
+                      FORECAST SHOWS A HIGH CHANCE OF RAIN — PICK ANOTHER DAY.
+                    </p>
+                  )}
                 </div>
               )}
 

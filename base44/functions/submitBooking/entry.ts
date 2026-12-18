@@ -3,6 +3,7 @@ import { findOrCreateCustomer } from '../../shared/customer.ts';
 import { resolveBusinessIdFromHost, logTenantMismatch } from '../../shared/tenantContext.ts';
 import { hasFeature } from '../../shared/planFeatures.ts';
 import { rateLimit, clientIp } from '../../shared/rateLimit.ts';
+import { isRainBlocked } from '../../shared/weatherGuard.ts';
 
 // ERA Core booking submission. (rev: service-identity guard, classification pricing, Job.quote_id)
 // Base44 (Customer + Job entities) is the single source of truth.
@@ -198,6 +199,12 @@ Deno.serve(async (req) => {
     const phoneDigits = phone.replace(/\D/g, '');
     if (phoneDigits.length < 7) {
       return Response.json({ success: false, error: 'Please enter a valid phone number.' }, { status: 400 });
+    }
+
+    // ── Rain guard — a day the forecast says will rain is never booked, even if the
+    // customer's browser still shows it open (stale tab, direct call).
+    if (preferred_date && await isRainBlocked(preferred_date, cfg?.timezone || 'America/New_York')) {
+      return Response.json({ success: false, error: 'The forecast shows a high chance of rain on that date. Please choose another day.' }, { status: 409 });
     }
 
     // ── Duplicate booking check — same customer phone + same date, non-cancelled job ──

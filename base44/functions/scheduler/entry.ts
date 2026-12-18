@@ -22,6 +22,7 @@ import {
 import { sendCareGuideEmail, guideKeyForService } from '../../shared/careGuideEmail.ts';
 import { loadBusinessContact } from '../../shared/businessContact.ts';
 import { emailAutomationAllowed, smsAutomationAllowed } from '../../shared/automationSettings.ts';
+import { isRainBlocked } from '../../shared/weatherGuard.ts';
 
 // weekdayKey, serviceToSkill, loadConfig, inAvailWindow, overlapsBusy, apptStartMs, apptEndMs,
 // and autoAssign now live in base44/shared/autoAssign.ts (imported above).
@@ -102,6 +103,9 @@ async function checkAvailability(base44, data, cfg) {
   const rules = cfg.scheduling_rules || {};
   const hours = dayHours(cfg, date);
   if (!hours || hours.closed) return { date, available: false, slots: [], reason: 'closed' };
+
+  // Rain guard — a day the forecast says will rain offers no slots at all.
+  if (await isRainBlocked(date, tz)) return { date, available: false, slots: [], reason: 'rain' };
 
   const tier = data.vehicle_type || 'sedan_coupe';
   const { duration } = serviceInfo(cfg, data.service, tier);
