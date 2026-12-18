@@ -77,8 +77,8 @@
 /* The shine travels exactly one full tile per cycle (200% with a 200% tile is one repeat),
    so it never jumps or stops mid-pass — it reads as an endless clean sweep. */
 @keyframes goldShine {
-  0%   { background-position: 0% center; }
-  100% { background-position: 200% center; }
+  0%   { background-position: 200% center; }
+  100% { background-position: 0% center; }
 }
 
 @keyframes rotateBorderGlow {

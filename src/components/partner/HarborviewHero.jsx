@@ -48,7 +48,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
             <img
               src={logoUrl}
               alt={businessName}
-              className="hv-logo-shimmer h-14 w-auto mix-blend-screen sm:h-16"
+              className="hv-logo-shimmer h-[5.25rem] w-auto mix-blend-screen sm:h-24"
             />
             <p className="-mt-1 font-mono-tech text-[9px] uppercase tracking-[0.3em] text-hv-ivory/80 sm:text-[10px]">
               Harborview Private
