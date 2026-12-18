@@ -14,7 +14,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
   });
 
   return (
-    <section className="relative isolate flex min-h-[470px] overflow-hidden bg-obsidian sm:min-h-[540px]">
+    <section className="relative isolate flex aspect-[16/10] overflow-hidden bg-obsidian sm:aspect-auto sm:min-h-[540px]">
       {heroImage && (
         <img
           src={heroImage}
