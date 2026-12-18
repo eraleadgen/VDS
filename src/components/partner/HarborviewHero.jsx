@@ -50,12 +50,14 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
               alt={businessName}
               className="hv-logo-shimmer h-[5.25rem] w-auto mix-blend-screen sm:h-24"
             />
-            {/* A hairline rule ties the wordmark to the line beneath it, kept tight so the two
-                read as one lockup rather than two separate blocks. */}
-            <span className="mt-1 block h-px w-20 bg-hv-ivory/35 sm:w-24" />
-            <p className="mt-1 font-mono-tech text-[9px] uppercase tracking-[0.3em] text-hv-ivory/80 sm:text-[10px]">
-              Harborview Private
-            </p>
+            {/* The wrapper shrink-wraps the text, so the rule above it is exactly as long as the
+                wordmark line and the whole lockup sits tight under the logo. */}
+            <div className="flex w-fit flex-col items-center">
+              <span className="block h-px w-full bg-hv-ivory/35" />
+              <p className="mt-1 font-mono-tech text-[9px] uppercase tracking-[0.3em] text-hv-ivory/80 sm:text-[10px]">
+                Harborview Private
+              </p>
+            </div>
           </motion.div>
         </div>
       </div>
