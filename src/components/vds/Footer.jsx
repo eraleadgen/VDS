@@ -90,11 +90,11 @@ export default function Footer() {
           </div>
 
           {/* Contact */}
-          <div>
+          <div className="col-span-2 md:col-span-1">
             <p className="text-xs font-mono-tech tracking-widest text-gold mb-6">CONTACT</p>
             <div className="flex flex-col gap-4">
               {phone && (
-                <a href={phoneHref(phone)} className="flex items-center gap-3 text-sm text-vapor/50 hover:text-vapor transition-colors duration-200 font-mono-tech">
+                <a href={phoneHref(phone)} className="flex items-center gap-3 whitespace-nowrap text-sm text-vapor/50 hover:text-vapor transition-colors duration-200 font-mono-tech">
                   <Phone size={13} className="text-gold" />
                   Call / Text {phone}
                 </a>

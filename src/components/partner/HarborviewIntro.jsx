@@ -27,14 +27,15 @@ export default function HarborviewIntro({ onDone }) {
   return (
     <motion.div
       aria-hidden
-      className="fixed inset-0 z-[110] flex flex-col items-center justify-center overflow-hidden backdrop-blur-[3px]"
+      className="fixed inset-0 z-[110] flex flex-col items-center justify-center overflow-hidden"
       initial={{ y: 0 }}
       animate={{ y: exiting ? '-100%' : 0 }}
       transition={{ duration: EXIT_S, ease: [0.76, 0, 0.24, 1] }}
     >
-      {/* A translucent veil rather than a flat wall: the hero photograph stays faintly behind
-          the monogram, lit by a soft teal glow and grounded by a deeper band at the bottom. */}
-      <div className="absolute inset-0 bg-gradient-to-b from-hv-navy/45 via-hv-deep/70 to-hv-deep/95" />
+      {/* A gradient veil rather than a flat wall: the hero photograph stays faintly behind the
+          monogram, lit by a soft teal glow. It deepens quickly below the mark so the page's own
+          panels never show through as dark blocks. */}
+      <div className="absolute inset-0 bg-gradient-to-b from-hv-navy/55 via-hv-deep/90 to-hv-deep" />
       <motion.div
         className="absolute left-1/2 top-[40%] h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-hv-teal/25 blur-[90px]"
         initial={{ opacity: 0, scale: 0.8 }}
