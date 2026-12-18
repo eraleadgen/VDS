@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Instagram, Phone, Mail } from 'lucide-react';
+import { Instagram, MessageSquare, Mail } from 'lucide-react';
 import { useBusinessName, useBusinessConfig, useMembershipPlan } from '@/lib/BusinessConfigContext';
 import { usePlanFeatures } from '@/lib/usePlanFeatures';
 import { formatPhone, phoneSms } from '@/lib/formatPhone';
@@ -95,7 +95,7 @@ export default function Footer() {
             <div className="flex flex-col gap-4">
               {phone && (
                 <a href={phoneSms(phone)} className="flex items-center gap-3 whitespace-nowrap text-sm text-vapor/50 hover:text-vapor transition-colors duration-200 font-mono-tech">
-                  <Phone size={13} className="text-gold" />
+                  <MessageSquare size={13} className="text-gold" />
                   Text {phone}
                 </a>
               )}
