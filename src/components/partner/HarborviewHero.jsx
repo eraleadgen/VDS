@@ -26,6 +26,11 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
         {/* Fades into the page at the bottom so the photograph and the copy meet without an edge. */}
         <div className="absolute inset-0 bg-gradient-to-b from-obsidian/65 via-transparent to-obsidian" />
 
+        {/* A dark band behind the wordmark. Its screen blend needs a dark backdrop: over the
+            bright sky its chrome washes out to flat white, which reads as the logo changing
+            colour the moment the intro veil lifts. */}
+        <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-obsidian/90 via-obsidian/55 to-transparent" />
+
         {/* Hidden — never faded — while the intro veil is up: an opacity layer here would form a
             stacking context and stop the wordmark's screen blend from reaching the photograph, so
             the logo would visibly change colour the moment the reveal finished. Visibility flips
