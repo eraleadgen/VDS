@@ -8,13 +8,11 @@ import HarborviewHero from '@/components/partner/HarborviewHero';
 import HarborviewRates from '@/components/partner/HarborviewRates';
 import HarborviewReserve from '@/components/partner/HarborviewReserve';
 
-// Private landing page for Harborview Private clients.
-// The visual language is Harborview's own — deep sea navy, ivory, an outlined serif monogram,
-// editorial hairlines — carrying VDS's brass accent as the one shared thread. Booking happens
-// on this page: rate, vehicle, name, phone. Everything lands in the same Customer / Quote /
-// Job pipeline and notifies the team to call and confirm a time.
-
+// Preferred-rate landing page for Harborview Private clients.
+// VDS is the brand; Harborview is the client we are hosting. Booking happens here: rate,
+// vehicle, a real day and time from the live calendar, and a phone number.
 const PARTNER_CODE = 'harborview';
+const LOGO = 'https://media.base44.com/images/public/6a191df337222815cd0b1f5e/6a27779cd_1773368635248-a065bd31-ddf6-4b1c-87dc-3a6080dc60f8.png';
 const HERO_IMAGE = 'https://media.base44.com/images/public/6a191df337222815cd0b1f5e/579e803666ab0bd0845bd4f5f89756bb_generated_image.png';
 
 const INCLUDED = [
@@ -25,22 +23,6 @@ const INCLUDED = [
   'Door jambs and exterior trim',
   'Delivered at your home or office',
 ];
-
-const STEPS = [
-  ['01', 'Choose your rate', 'Four flat rates, priced by the vehicle.'],
-  ['02', 'Tell us your car', 'Year, make and model — nothing else.'],
-  ['03', 'We call to confirm', 'A day and time that suits you, then we arrive.'],
-];
-
-const Eyebrow = ({ children, tone = 'teal' }) => (
-  <p
-    className={`font-mono-tech text-[10px] uppercase tracking-[0.3em] ${
-      tone === 'gold' ? 'text-gold' : 'text-hv-teal'
-    }`}
-  >
-    {children}
-  </p>
-);
 
 export default function HarborviewPartner() {
   const config = useBusinessConfig();
@@ -56,6 +38,8 @@ export default function HarborviewPartner() {
       .catch(() => {});
   }, []);
 
+  const openWeekdays = (config?.business_hours || []).filter((h) => !h.closed).map((h) => h.day);
+
   const chooseRate = (key) => {
     setSelectedRate(key);
     const el = document.getElementById('reserve');
@@ -63,86 +47,98 @@ export default function HarborviewPartner() {
   };
 
   return (
-    <div id="top" className="min-h-screen bg-hv-ivory">
-      {/* ── Co-brand bar ── */}
-      <header className="sticky top-0 z-40 border-b border-hv-ivory/10 bg-hv-deep/92 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6 sm:px-10">
+    <div className="min-h-screen bg-obsidian">
+      <header className="sticky top-0 z-40 glass-header">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6 sm:px-8">
           <a href="#top" className="flex min-w-0 items-center gap-3">
-            <span className="font-display text-lg leading-none text-hv-ivory">HV</span>
-            <span className="h-4 w-px shrink-0 bg-hv-ivory/20" />
-            <span className="truncate font-mono-tech text-[10px] uppercase tracking-[0.26em] text-hv-mist">
-              Harborview<span className="hidden sm:inline"> Private</span>
+            <img src={config?.logo_url || LOGO} alt={config?.business_name || 'VDS'} className="h-8 w-auto shrink-0" />
+            <span className="hidden h-4 w-px shrink-0 bg-vapor/20 sm:block" />
+            <span className="truncate font-mono-tech text-[9px] uppercase tracking-[0.2em] text-gold sm:text-[10px]">
+              For Harborview Private
             </span>
-            <span className="shrink-0 font-mono-tech text-[10px] text-hv-ivory/25">×</span>
-            <span className="shrink-0 font-mono-tech text-[10px] uppercase tracking-[0.26em] text-gold">VDS</span>
           </a>
           <a
             href="#reserve"
-            className="shrink-0 bg-gold px-4 py-2 font-mono-tech text-[10px] uppercase tracking-[0.2em] text-hv-deep transition-colors hover:bg-gold-light"
+            className="shrink-0 bg-gold px-4 py-2 font-mono-tech text-[10px] uppercase tracking-[0.18em] text-obsidian transition-colors hover:bg-gold-light"
           >
             Reserve
           </a>
         </div>
       </header>
 
-      <HarborviewHero heroImage={HERO_IMAGE} />
+      <div id="top">
+        <HarborviewHero heroImage={HERO_IMAGE} />
+      </div>
 
       {/* ── Rates ── */}
-      <section id="rates" className="scroll-mt-16">
-        <div className="mx-auto max-w-6xl px-6 py-20 sm:px-10 sm:py-28">
+      <section id="rates" className="scroll-mt-16 border-b border-vapor/10">
+        <div className="mx-auto max-w-6xl px-6 py-16 sm:px-8 sm:py-24">
           <div className="max-w-xl">
-            <Eyebrow>Preferred rates</Eyebrow>
-            <h2 className="mt-5 font-display text-3xl leading-[1.1] text-hv-navy sm:text-5xl">
+            <p className="font-mono-tech text-[10px] uppercase tracking-[0.26em] text-gold">Your rates</p>
+            <h2 className="mt-4 font-display text-3xl leading-[1.1] text-vapor sm:text-5xl">
               One flat price,
-              <span className="block italic text-hv-teal/80">by the vehicle.</span>
+              <span className="block italic text-gold">by the vehicle.</span>
             </h2>
-            <p className="mt-6 text-[15px] leading-[1.75] text-hv-navy/55">
+            <p className="mt-5 text-[15px] leading-[1.7] text-vapor/55">
               A full interior and exterior detail, at your home or office. No condition
               multipliers, nothing added at the end — the rate you see is the rate you pay.
             </p>
           </div>
 
-          <div className="mt-12">
+          <div className="mt-10">
             {rates.length > 0 ? (
               <HarborviewRates rates={rates} selectedRate={selectedRate} onSelect={chooseRate} />
             ) : (
-              <div className="flex h-32 items-center justify-center">
-                <div className="h-6 w-6 animate-spin rounded-full border-2 border-hv-navy/15 border-t-hv-teal" />
+              <div className="flex h-28 items-center justify-center">
+                <div className="vds-spin h-5 w-5 rounded-full border-2 border-vapor/15 border-t-gold" />
               </div>
             )}
           </div>
 
-          <p className="mt-6 font-mono-tech text-[10px] uppercase tracking-[0.16em] text-hv-navy/35">
+          <p className="mt-5 font-mono-tech text-[9px] uppercase tracking-[0.16em] text-vapor/25">
             Add-ons and paint protection are quoted separately
           </p>
         </div>
       </section>
 
       {/* ── Reserve ── */}
-      <section id="reserve" className="scroll-mt-16 bg-hv-navy">
-        <div className="mx-auto grid max-w-6xl gap-14 px-6 py-20 sm:px-10 sm:py-28 lg:grid-cols-[1fr_minmax(0,420px)] lg:gap-20">
+      <section id="reserve" className="scroll-mt-16">
+        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1fr_minmax(0,440px)] lg:gap-16">
           <div>
-            <Eyebrow tone="gold">Reserve</Eyebrow>
-            <h2 className="mt-5 font-display text-3xl leading-[1.1] text-hv-ivory sm:text-5xl">
-              Your rate is
-              <span className="block italic text-hv-mist">already applied.</span>
+            <p className="font-mono-tech text-[10px] uppercase tracking-[0.26em] text-gold">Reserve</p>
+            <h2 className="mt-4 font-display text-3xl leading-[1.1] text-vapor sm:text-5xl">
+              Pick your day.
+              <span className="block italic text-gold">We do the rest.</span>
             </h2>
-            <p className="mt-6 max-w-md text-[15px] leading-[1.75] text-hv-ivory/55">
-              Choose your rate and tell us what you drive. There's no code to remember and nothing
-              to mention — we call you back to confirm a day and time.
+            <p className="mt-5 max-w-md text-[15px] leading-[1.7] text-vapor/55">
+              Choose your rate, tell us what you drive, and pick a time from the live calendar.
+              Your Harborview rate is applied automatically — there's no code to remember.
             </p>
 
-            <div className="mt-12 divide-y divide-hv-ivory/10 border-t border-hv-ivory/10">
-              {STEPS.map(([n, title, copy]) => (
-                <div key={n} className="flex items-baseline gap-5 py-5">
-                  <span className="font-mono-tech text-[10px] tracking-[0.18em] text-gold/70">{n}</span>
-                  <div>
-                    <p className="font-display text-lg text-hv-ivory">{title}</p>
-                    <p className="mt-1 text-sm leading-relaxed text-hv-ivory/45">{copy}</p>
-                  </div>
+            <div className="mt-9 divide-y divide-vapor/10 border-t border-vapor/10">
+              {[
+                ['Hours', 'Monday to Friday, 9am – 5pm'],
+                ['Service area', 'Metro Atlanta, at your home or office'],
+                ['Weather', 'We never book a day forecast for rain'],
+              ].map(([k, v]) => (
+                <div key={k} className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+                  <span className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-vapor/35">{k}</span>
+                  <span className="text-[15px] text-vapor/75 sm:text-right">{v}</span>
                 </div>
               ))}
             </div>
+
+            {config?.business_phone && (
+              <p className="mt-7 text-[15px] text-vapor/55">
+                Prefer to call?{' '}
+                <a
+                  href={`tel:${config.business_phone.replace(/[^0-9+]/g, '')}`}
+                  className="text-gold transition-colors hover:text-gold-light"
+                >
+                  {config.business_phone}
+                </a>
+              </p>
+            )}
           </div>
 
           <HarborviewReserve
@@ -150,31 +146,31 @@ export default function HarborviewPartner() {
             partnerCode={PARTNER_CODE}
             selectedRate={selectedRate}
             onSelectRate={setSelectedRate}
+            openWeekdays={openWeekdays}
             phone={config?.business_phone}
           />
         </div>
       </section>
 
       {/* ── Included ── */}
-      <section>
-        <div className="mx-auto grid max-w-6xl gap-12 px-6 py-20 sm:px-10 sm:py-28 lg:grid-cols-2 lg:gap-20">
+      <section className="border-t border-vapor/10 bg-asphalt/40">
+        <div className="mx-auto grid max-w-6xl gap-10 px-6 py-16 sm:px-8 sm:py-24 lg:grid-cols-2 lg:gap-16">
           <div>
-            <Eyebrow>Every detail included</Eyebrow>
-            <h2 className="mt-5 font-display text-3xl leading-[1.1] text-hv-navy sm:text-4xl">
+            <p className="font-mono-tech text-[10px] uppercase tracking-[0.26em] text-gold">Every detail included</p>
+            <h2 className="mt-4 font-display text-3xl leading-[1.1] text-vapor sm:text-4xl">
               Considered,
-              <span className="block italic text-hv-teal/80">top to bottom.</span>
+              <span className="block italic text-gold">top to bottom.</span>
             </h2>
-            <p className="mt-6 max-w-md text-[15px] leading-[1.75] text-hv-navy/55">
-              A full detail typically takes two to two and a half hours. We arrive self-contained
-              and work around your schedule — at the office while you work, or at home on a
-              Saturday morning.
+            <p className="mt-5 max-w-md text-[15px] leading-[1.7] text-vapor/55">
+              A full detail takes two to two and a half hours. We arrive self-contained and work
+              around your schedule — at the office while you work, or at home on a Friday morning.
             </p>
           </div>
-          <div className="grid gap-x-10 self-center sm:grid-cols-2">
+          <div className="grid gap-x-8 self-center sm:grid-cols-2">
             {INCLUDED.map((item) => (
-              <div key={item} className="flex items-start gap-3 border-b border-hv-navy/12 py-3.5">
-                <Check size={13} className="mt-1 shrink-0 text-hv-teal" />
-                <span className="text-sm leading-snug text-hv-navy/70">{item}</span>
+              <div key={item} className="flex items-start gap-3 border-b border-vapor/10 py-3.5">
+                <Check size={13} className="mt-1 shrink-0 text-gold" />
+                <span className="text-sm leading-snug text-vapor/70">{item}</span>
               </div>
             ))}
           </div>
@@ -182,14 +178,20 @@ export default function HarborviewPartner() {
       </section>
 
       {/* ── Closing ── */}
-      <section className="border-t border-hv-ivory/10 bg-hv-deep">
-        <div className="mx-auto max-w-2xl px-6 py-16 text-center sm:px-10 sm:py-20">
-          <p className="font-mono-tech text-[10px] uppercase tracking-[0.3em] text-gold">
-            Referred by Harborview Private
+      <section className="border-t border-vapor/10">
+        <div className="mx-auto max-w-2xl px-6 py-14 text-center sm:px-8 sm:py-20">
+          <p className="font-mono-tech text-[10px] uppercase tracking-[0.26em] text-gold">
+            Preferred rate for Harborview Private
           </p>
-          <p className="mt-5 font-display text-2xl leading-snug text-hv-ivory/85 sm:text-3xl">
-            A quiet, considered finish — reserved for the clients of one firm.
+          <p className="mt-4 font-display text-2xl leading-snug text-vapor/85 sm:text-3xl">
+            The same standard of care you give your clients, applied to your car.
           </p>
+          <a
+            href="#reserve"
+            className="mt-8 inline-flex bg-gold px-7 py-4 font-mono-tech text-[11px] uppercase tracking-[0.2em] text-obsidian transition-colors hover:bg-gold-light"
+          >
+            Reserve a detail
+          </a>
         </div>
       </section>
 

@@ -1,10 +1,14 @@
 // Partner booking request — the embedded form on a referral partner's private landing page
-// (e.g. /harborview). A referred client picks their partner rate and gives their vehicle and
-// contact details; no account, no address, no date.
+// (e.g. /harborview). A referred client picks their partner rate, gives their vehicle and
+// contact details, and chooses a day and time from the live calendar.
 //
-// Unlike submitBooking (which schedules an appointment), this creates an UNSCHEDULED request:
-// a Customer, a priced Quote, a Job in 'quote_requested' status, the PartnerReferral
-// attribution, and an internal email so the team can call and lock in a time.
+// The chosen slot comes from the same availability the main booking flow reads (business
+// hours, specialist availability, Google Calendar events) and is re-checked here before the
+// booking is written, so a slot can never be double-booked. Rain is re-checked server-side
+// too: a day the forecast puts at 50%+ chance of rain is never scheduled.
+//
+// Creates: a Customer, a priced Quote, a Job on the calendar, the Appointment mirror, the
+// Google Calendar event, the PartnerReferral attribution, and an internal email.
 // Price is always resolved server-side from the PartnerRate row — never from the client.
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.39';
@@ -12,6 +16,8 @@ import { findOrCreateCustomer } from '../../shared/customer.ts';
 import { resolveBusinessIdFromHost } from '../../shared/tenantContext.ts';
 import { rateLimit, clientIp } from '../../shared/rateLimit.ts';
 import { loadBusinessContact } from '../../shared/businessContact.ts';
+import { isRainBlocked } from '../../shared/weatherGuard.ts';
+import { gcal } from '../../shared/gcal.ts';
 
 const MONO = "'Space Mono','Courier New',monospace";
 const SERIF = "'Fraunces',Georgia,serif";
@@ -22,15 +28,39 @@ function esc(s) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 }
 
+// "9:00 AM" → "09:00"
+function parseTimeTo24h(value) {
+  const raw = String(value || '').trim();
+  const match = raw.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!match) return '';
+  let hours = parseInt(match[1], 10);
+  const minutes = match[2];
+  const meridiem = (match[3] || '').toUpperCase();
+  if (meridiem === 'PM' && hours !== 12) hours += 12;
+  if (meridiem === 'AM' && hours === 12) hours = 0;
+  return `${String(hours).padStart(2, '0')}:${minutes}`;
+}
+
+function getTzOffsetMs(date, tz) {
+  const tzDate = new Date(date.toLocaleString('en-US', { timeZone: tz }));
+  const utcDate = new Date(date.toLocaleString('en-US', { timeZone: 'UTC' }));
+  return tzDate.getTime() - utcDate.getTime();
+}
+
+function zonedToUtc(dateStr, timeStr, tz) {
+  const wallAsUtc = new Date(`${dateStr}T${timeStr}:00.000Z`);
+  return new Date(wallAsUtc.getTime() - getTzOffsetMs(wallAsUtc, tz));
+}
+
 function row(label, value) {
   if (!value) return '';
   return `<tr><td style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
-    <span style="font-family:${MONO};font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#879DA8;">${label}</span><br>
+    <span style="font-family:${MONO};font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#94A3B8;">${label}</span><br>
     <span style="font-size:15px;color:#E2E8F0;">${esc(value)}</span>
   </td></tr>`;
 }
 
-function buildTeamEmail({ contact, name, phone, vehicle, rateLabel, price, partnerName }) {
+function buildTeamEmail({ contact, name, phone, vehicle, rateLabel, price, partnerName, dateLabel, time }) {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#0A0B0D;font-family:'Space Grotesk','Segoe UI',Arial,sans-serif;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0A0B0D;">
@@ -38,22 +68,24 @@ function buildTeamEmail({ contact, name, phone, vehicle, rateLabel, price, partn
 <table role="presentation" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#14161A;border:1px solid rgba(208,165,57,0.2);">
   <tr><td style="padding:22px 28px;border-bottom:2px solid #D0A539;">
     <span style="font-size:16px;font-weight:700;letter-spacing:3px;color:#FFFFFF;">${esc(contact.businessNameHeader)}</span>
-    <span style="float:right;font-family:${MONO};font-size:10px;letter-spacing:2px;color:#D0A539;text-transform:uppercase;">Partner request</span>
+    <span style="float:right;font-family:${MONO};font-size:10px;letter-spacing:2px;color:#D0A539;text-transform:uppercase;">Partner booking</span>
   </td></tr>
   <tr><td style="padding:26px 28px 4px 28px;">
-    <p style="margin:0 0 6px 0;font-family:${MONO};font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#D0A539;">Call to schedule</p>
+    <p style="margin:0 0 6px 0;font-family:${MONO};font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#D0A539;">New booking</p>
     <h1 style="margin:0;font-family:${SERIF};font-size:26px;line-height:32px;color:#E2E8F0;font-weight:400;">${esc(name)}</h1>
-    <p style="margin:6px 0 0 0;font-family:${MONO};font-size:12px;color:#879DA8;">${esc(partnerName)} &middot; ${esc(rateLabel)} &middot; $${price}</p>
+    <p style="margin:6px 0 0 0;font-family:${MONO};font-size:12px;color:#94A3B8;">${esc(partnerName)} &middot; ${esc(rateLabel)} &middot; $${price}</p>
   </td></tr>
   <tr><td style="padding:18px 28px 4px 28px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+      ${row('Day', dateLabel)}
+      ${row('Time', time)}
       ${row('Phone', phone)}
       ${row('Vehicle', vehicle)}
       ${row('Partner rate', `${rateLabel} — $${price}`)}
     </table>
   </td></tr>
   <tr><td style="padding:18px 28px 26px 28px;">
-    <p style="margin:0;font-size:14px;line-height:22px;color:#94A3B8;">No date was selected. Call the client to confirm a time, then add the appointment in the admin portal.</p>
+    <p style="margin:0;font-size:14px;line-height:22px;color:#94A3B8;">This slot is on the calendar and the client is expecting a confirmation call or text.</p>
   </td></tr>
 </table>
 </td></tr></table></body></html>`;
@@ -97,6 +129,7 @@ Deno.serve(async (req) => {
       partner_code, rate_key,
       first_name, last_name, phone,
       year, make, model, color,
+      date, time,
     } = body;
 
     if (!partner_code || !rate_key) {
@@ -104,6 +137,9 @@ Deno.serve(async (req) => {
     }
     if (!first_name || !phone || !year || !make || !model) {
       return Response.json({ success: false, error: 'Please complete your name, phone and vehicle.' }, { status: 400 });
+    }
+    if (!date || !time) {
+      return Response.json({ success: false, error: 'Please choose a day and time.' }, { status: 400 });
     }
     const phoneDigits = String(phone).replace(/\D/g, '');
     if (phoneDigits.length < 7) {
@@ -138,11 +174,44 @@ Deno.serve(async (req) => {
     const mapping = (cfg && cfg.classification_to_pricing_group) || {};
     const pricingGroup = mapping[classification] || (classification === 'truck_3_row_suv' ? 'truck_suv' : 'sedan_coupe');
     const partnerName = partner.dealership || partner.name || 'Partner';
+    const tz = (cfg && cfg.timezone) || 'America/New_York';
+
+    const detailKey = ((cfg && cfg.services) || []).find(s => s.key === 'full_detail' && s.category === 'detail')
+      ? 'full_detail'
+      : (((cfg && cfg.services) || []).find(s => s.category === 'detail') || {}).key || 'full_detail';
+    const detailLabel = ((cfg && cfg.services) || []).find(s => s.key === detailKey)?.label || 'Full Detail';
 
     const firstName = String(first_name).trim();
     const lastName = String(last_name || '').trim();
     const fullName = `${firstName} ${lastName}`.trim();
     const vehicleInfo = `${year} ${make} ${model}${color ? `, ${color}` : ''}`.trim();
+    const time24 = parseTimeTo24h(time);
+    if (!time24) {
+      return Response.json({ success: false, error: 'Please choose a time.' }, { status: 400 });
+    }
+
+    // ── Rain guard — never schedule a day forecast for rain ────────────────
+    if (await isRainBlocked(date, tz)) {
+      return Response.json({ success: false, error: 'A high chance of rain is forecast that day. Please choose another day.' }, { status: 409 });
+    }
+
+    // ── Re-check the slot against the live calendar (no double booking) ────
+    let slots = [];
+    try {
+      const avail = await base44.asServiceRole.functions.invoke('scheduler', {
+        action: 'check_availability',
+        business_id: businessId,
+        service: detailKey,
+        vehicle_type: classification,
+        date,
+      });
+      const availData = avail?.data || avail;
+      slots = Array.isArray(availData?.slots) ? availData.slots : [];
+    } catch (e) { console.error('Availability re-check failed:', e.message); }
+
+    if (!slots.some(s => s.time === time24)) {
+      return Response.json({ success: false, error: 'That time is no longer available. Please choose another.' }, { status: 409 });
+    }
 
     // ── Customer (shared CRM helper — one canonical record per person) ─────
     let customer = null;
@@ -161,11 +230,6 @@ Deno.serve(async (req) => {
     } catch (e) { console.error('Customer find/create failed:', e.message); }
 
     // ── Quote (priced from the rate card) ──────────────────────────────────
-    const detailKey = ((cfg && cfg.services) || []).find(s => s.key === 'full_detail' && s.category === 'detail')
-      ? 'full_detail'
-      : (((cfg && cfg.services) || []).find(s => s.category === 'detail') || {}).key || 'full_detail';
-    const detailLabel = ((cfg && cfg.services) || []).find(s => s.key === detailKey)?.label || 'Full Detail';
-
     let quote = null;
     try {
       quote = await base44.asServiceRole.entities.Quote.create({
@@ -189,7 +253,7 @@ Deno.serve(async (req) => {
       });
     } catch (e) { console.error('Quote create failed:', e.message); }
 
-    // ── Job (unscheduled request — the team calls to confirm a time) ───────
+    // ── Job (the operational record, now on the calendar) ──────────────────
     let job = null;
     try {
       job = await base44.asServiceRole.entities.Job.create({
@@ -203,19 +267,91 @@ Deno.serve(async (req) => {
         pricing_group: pricingGroup,
         service_package: detailKey,
         service_label: detailLabel,
-        status: 'quote_requested',
+        appointment_date: date,
+        appointment_time: time,
+        status: 'appointment_scheduled',
         job_status: 'assigned',
         estimated_price: price,
         estimated_duration_minutes: rate.duration_minutes || 120,
         sms_consent: true,
         quote_id: quote ? quote.id : null,
-        notes: `${partnerName} preferred rate — ${rate.label} — $${price}\nVehicle: ${vehicleInfo}\nNo date selected — call to schedule.`,
+        notes: `${partnerName} preferred rate — ${rate.label} — $${price}\nVehicle: ${vehicleInfo}`,
       });
     } catch (e) { console.error('Job create failed:', e.message); }
 
     if (quote && job) {
       try { await base44.asServiceRole.entities.Quote.update(quote.id, { job_id: job.id }); }
       catch (e) { console.error('Quote link failed:', e.message); }
+    }
+
+    // ── Google Calendar mirror + Appointment record (this is what blocks the slot) ──
+    let eventId = null;
+    let appt = null;
+    try {
+      const duration = rate.duration_minutes || 120;
+      const startUtc = zonedToUtc(date, time24, tz);
+      const endUtc = new Date(startUtc.getTime() + duration * 60000);
+      const businessName = (cfg && cfg.business_name) || 'VDS';
+
+      const { accessToken } = await base44.asServiceRole.connectors.getConnection('googlecalendar');
+      const created = await gcal(accessToken, 'POST', '/calendars/primary/events', {
+        summary: `${businessName} — ${detailLabel} — ${fullName}`,
+        description: [
+          `CLIENT: ${fullName}`,
+          `Phone: ${phoneDigits}`,
+          `Vehicle: ${vehicleInfo}`,
+          `Rate: ${rate.label} — $${price}`,
+          `Referred by: ${partnerName}`,
+        ].join('\n'),
+        start: { dateTime: startUtc.toISOString(), timeZone: tz },
+        end: { dateTime: endUtc.toISOString(), timeZone: tz },
+        extendedProperties: { shared: { type: 'vds_appointment', service: detailKey, partner_code } },
+      });
+      eventId = created?.id || null;
+
+      appt = await base44.asServiceRole.entities.Appointment.create({
+        business_id: businessId,
+        job_id: job ? job.id : null,
+        service_type: detailKey,
+        service_label: detailLabel,
+        vehicle_info: vehicleInfo,
+        preferred_date: date,
+        preferred_time: time,
+        estimated_duration_minutes: duration,
+        google_calendar_event_id: eventId || '',
+        status: 'confirmed',
+        job_status: 'assigned',
+        customer_name: fullName,
+        customer_phone: phoneDigits,
+        customer_email: '',
+        service_address: '',
+        sms_consent: true,
+        notes: `${partnerName} preferred rate — ${rate.label} — $${price}`,
+      });
+
+      if (job && eventId) {
+        await base44.asServiceRole.entities.Job.update(job.id, { google_calendar_event_id: eventId });
+      }
+    } catch (e) { console.error('Calendar mirror failed:', e.message); }
+
+    // ── Auto-assign the best available specialist (same as the main booking flow) ──
+    if (appt) {
+      try {
+        const assigned = await base44.asServiceRole.functions.invoke('scheduler', {
+          action: 'auto_assign',
+          business_id: businessId,
+          appointment_id: appt.id,
+          scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
+        });
+        const a = assigned?.data || assigned;
+        if (job && a?.contractor?.id) {
+          await base44.asServiceRole.entities.Job.update(job.id, {
+            specialist_id: a.contractor.id,
+            specialist_name: a.contractor.name || '',
+            status: 'specialist_assigned',
+          });
+        }
+      } catch (e) { console.error('Auto-assign failed:', e.message); }
     }
 
     // ── Partner attribution (first-touch on the customer, then the referral) ─
@@ -247,14 +383,17 @@ Deno.serve(async (req) => {
       }
     } catch (e) { console.error('Partner attribution failed:', e.message); }
 
-    // ── Internal notification — the team must know to call ─────────────────
+    // ── Internal notification ──────────────────────────────────────────────
     let emailed = false;
     try {
       const contact = await loadBusinessContact(base44, businessId);
       await base44.asServiceRole.integrations.Core.SendEmail({
         to: contact.internalEmail,
-        subject: `${partnerName} request — ${fullName} — ${rate.label} $${price}`,
-        body: buildTeamEmail({ contact, name: fullName, phone: phoneDigits, vehicle: vehicleInfo, rateLabel: rate.label, price, partnerName }),
+        subject: `${partnerName} booking — ${fullName} — ${date} ${time}`,
+        body: buildTeamEmail({
+          contact, name: fullName, phone: phoneDigits, vehicle: vehicleInfo,
+          rateLabel: rate.label, price, partnerName, dateLabel: date, time,
+        }),
         from_name: contact.businessName,
       });
       emailed = true;
@@ -264,22 +403,25 @@ Deno.serve(async (req) => {
     try {
       await base44.asServiceRole.functions.invoke('logEvent', {
         scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
-        event_type: 'quote_requested',
+        event_type: 'appointment_scheduled',
         business_id: businessId,
         entity_type: 'job',
         entity_id: job ? job.id : null,
         customer_id: customer ? customer.id : null,
-        description: `${partnerName} rate request from ${fullName} — ${rate.label} $${price}`,
-        metadata: { partner_code, rate_key, source: 'partner_landing_page', emailed },
+        description: `${partnerName} booking from ${fullName} — ${date} ${time} — ${rate.label} $${price}`,
+        metadata: { partner_code, rate_key, source: 'partner_landing_page', date, time, emailed },
       });
     } catch (e) { console.error('logEvent failed:', e.message); }
 
     return Response.json({
       success: true,
       job_id: job ? job.id : null,
+      appointment_id: appt ? appt.id : null,
       customer_id: customer ? customer.id : null,
       price,
       rate_label: rate.label,
+      date,
+      time,
     });
   } catch (error) {
     console.error('partnerBookingRequest error:', error.message);
