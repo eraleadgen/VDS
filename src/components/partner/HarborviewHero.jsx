@@ -24,7 +24,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
           className="absolute inset-0 h-full w-full object-cover object-center"
         />
       )}
-      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(var(--obsidian)/0.62)_0%,transparent_34%,rgb(var(--hv-ivory)/0.96)_100%)]" />
+      <div className="absolute inset-0 bg-gradient-to-b from-obsidian/70 via-obsidian/20 to-obsidian/85" />
 
       <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-between px-6 py-7 text-center sm:px-8 sm:py-10">
         <motion.div
@@ -46,14 +46,14 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
         <div>
           <motion.h1
             {...enter(0.25)}
-            className="whitespace-nowrap font-mono-tech text-[clamp(0.7rem,3.4vw,1.25rem)] uppercase leading-[1.25] tracking-[0.12em] text-hv-deep sm:tracking-[0.16em]"
+            className="whitespace-nowrap font-mono-tech text-[clamp(0.7rem,3.4vw,1.25rem)] uppercase leading-[1.25] tracking-[0.12em] text-hv-ivory sm:tracking-[0.16em]"
           >
             Protect your automotive investment.
           </motion.h1>
 
           <motion.p
             {...enter(0.38)}
-            className="mx-auto mt-3 max-w-[19rem] font-mono-tech text-[10px] uppercase leading-[1.9] tracking-[0.14em] text-hv-deep/70 sm:mt-4 sm:max-w-md sm:text-[11px]"
+            className="mx-auto mt-3 max-w-[19rem] font-mono-tech text-[10px] uppercase leading-[1.9] tracking-[0.14em] text-hv-ivory/60 sm:mt-4 sm:max-w-md sm:text-[11px]"
           >
             Preferred rates for Harborview Private clients, anywhere in Metro Atlanta.
           </motion.p>
