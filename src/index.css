@@ -111,6 +111,19 @@
   animation: vdsSpin 1.1s linear infinite;
 }
 
+/* Rainy-day calendar marker: drops fall from the cloud, one after another. */
+@keyframes hvRainFall {
+  0%   { opacity: 0; transform: translateY(-1px); }
+  35%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(2.5px); }
+}
+.hv-rain-1 { animation: hvRainFall 1.3s linear infinite; }
+.hv-rain-2 { animation: hvRainFall 1.3s linear infinite 0.35s; }
+.hv-rain-3 { animation: hvRainFall 1.3s linear infinite 0.7s; }
+@media (prefers-reduced-motion: reduce) {
+  .hv-rain-1, .hv-rain-2, .hv-rain-3 { animation: none; opacity: 0.9; }
+}
+
 .gold-shine-text {
   background-image: linear-gradient(105deg, rgb(var(--gold-dark)) 0%, rgb(var(--gold-dark)) 30%, rgb(var(--gold)) 40%, rgb(var(--gold)) 45%, rgb(var(--gold-light)) 50%, rgb(var(--gold)) 55%, rgb(var(--gold)) 60%, rgb(var(--gold-dark)) 70%, rgb(var(--gold-dark)) 100%);
   background-size: 600% 100%;
