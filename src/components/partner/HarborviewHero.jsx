@@ -1,5 +1,4 @@
 import { motion } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
 
 // VDS-branded hero for the Harborview Private page. The photograph carries the page: the
 // overlay stays light through the middle so the car reads, and darkens only at the top for the
@@ -52,14 +51,6 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
             Preferred rates for Harborview Private clients, anywhere in Metro Atlanta.
           </motion.p>
 
-          <motion.a
-            {...enter(0.5)}
-            href="#reserve"
-            className="group mt-6 inline-flex items-center justify-center gap-2 bg-gold px-6 py-3.5 font-mono-tech text-[10px] uppercase tracking-[0.18em] text-obsidian transition-colors hover:bg-gold-light"
-          >
-            Reserve a detail
-            <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
-          </motion.a>
         </div>
       </div>
     </section>
