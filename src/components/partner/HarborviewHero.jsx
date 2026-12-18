@@ -21,7 +21,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
           src={heroImage}
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          className="absolute inset-0 h-full w-full scale-[1.13] -translate-y-[6%] object-cover object-center"
         />
       )}
       <div className="absolute inset-0 bg-gradient-to-b from-obsidian/70 via-obsidian/20 to-obsidian/85" />
