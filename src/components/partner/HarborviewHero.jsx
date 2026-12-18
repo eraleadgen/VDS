@@ -30,9 +30,8 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName }) {
             Mobile detailing, at your door.
           </h1>
 
-          <p className="mx-auto mt-3 max-w-sm text-[13px] leading-[1.65] text-vapor/60 sm:mt-4 sm:mx-0 sm:text-base">
-            Preferred rates for Harborview clients. We come to your home or office, anywhere in
-            Metro Atlanta.
+          <p className="mx-auto mt-3 max-w-[17rem] text-[13px] leading-[1.6] text-vapor/60 sm:mt-4 sm:mx-0 sm:max-w-sm sm:text-base">
+            Preferred rates for Harborview clients, anywhere in Metro Atlanta.
           </p>
 
           <a
