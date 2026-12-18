@@ -42,10 +42,20 @@ export default function HarborviewSchedule({
   // Rainy days come from the forecast once, up front, so the grid itself blocks them — a day
   // that will be rained out is never offered for selection.
   const [rainDates, setRainDates] = useState([]);
+  // The calendar's own "today" rolls over at midnight, so a page left open overnight never
+  // keeps marking yesterday.
+  const [today, setToday] = useState(() => new Date());
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setToday((prev) => (isSameDay(prev, new Date()) ? prev : new Date()));
+    }, 60000);
+    return () => clearInterval(id);
+  }, []);
 
   const open = openWeekdays?.length ? openWeekdays : ['mon', 'tue', 'wed', 'thu', 'fri'];
-  const today = new Date();
   const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const todayKey = format(today, 'yyyy-MM-dd');
   const horizon = addDays(todayStart, HORIZON_DAYS);
 
   useEffect(() => {
@@ -56,7 +66,8 @@ export default function HarborviewSchedule({
         setRainDates(Array.isArray(d.blockedDates) ? d.blockedDates : []);
       })
       .catch(() => {});
-  }, []);
+    // A new day means a new forecast window — refresh rather than keep yesterday's outlook.
+  }, [todayKey]);
 
   useEffect(() => {
     if (!selectedDate) return;
@@ -135,7 +146,8 @@ export default function HarborviewSchedule({
           {days.map((day) => {
             const closed = !open.includes(WEEKDAY_KEY[getDay(day)]);
             const rainy = rainDates.includes(format(day, 'yyyy-MM-dd'));
-            const unavailable = isBefore(day, todayStart) || isToday(day) || closed || isBefore(horizon, day) || rainy;
+            const isTodayDate = isSameDay(day, today);
+            const unavailable = isBefore(day, todayStart) || isTodayDate || closed || isBefore(horizon, day) || rainy;
             const selected = selectedDate && isSameDay(day, selectedDate);
             return (
               <button
@@ -150,11 +162,16 @@ export default function HarborviewSchedule({
                     : selected
                       ? 'bg-gold font-bold text-obsidian'
                       : unavailable
-                        ? 'cursor-not-allowed text-vapor/15'
+                        ? isTodayDate
+                          ? 'cursor-not-allowed text-vapor/40'
+                          : 'cursor-not-allowed text-vapor/15'
                         : 'text-vapor/60 hover:bg-vapor/5 hover:text-vapor'
                 }`}
               >
                 {format(day, 'd')}
+                {isTodayDate && (
+                  <span className="mt-px h-1 w-1 rounded-full bg-gold shadow-[0_0_4px_rgba(212,175,55,0.7)]" />
+                )}
                 {rainy && (
                   <RainCloud
                     size={12}
@@ -166,11 +183,16 @@ export default function HarborviewSchedule({
           })}
         </div>
 
-        {rainDates.length > 0 && (
-          <p className="mt-3 flex items-center gap-1.5 font-mono-tech text-[9px] uppercase tracking-[0.14em] text-sky-300/85">
-            <RainCloud size={11} className="text-sky-400" /> Rain forecast — unavailable
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+          <p className="flex items-center gap-1.5 font-mono-tech text-[9px] uppercase tracking-[0.14em] text-vapor/40">
+            <span className="h-1 w-1 rounded-full bg-gold" /> Today
           </p>
-        )}
+          {rainDates.length > 0 && (
+            <p className="flex items-center gap-1.5 font-mono-tech text-[9px] uppercase tracking-[0.14em] text-sky-300/85">
+              <RainCloud size={11} className="text-sky-400" /> Rain forecast — unavailable
+            </p>
+          )}
+        </div>
       </div>
 
       {selectedDate && (
