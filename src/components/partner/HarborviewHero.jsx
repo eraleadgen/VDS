@@ -30,7 +30,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
           {...enter(0.1, -10)}
           className="flex flex-col items-center gap-2"
         >
-          <img src={logoUrl} alt={businessName} className="h-11 w-auto sm:h-14" />
+          <img src={logoUrl} alt={businessName} className="h-14 w-auto sm:h-16" />
           <p className="font-mono-tech text-[9px] uppercase tracking-[0.3em] text-hv-ivory/80 sm:text-[10px]">
             Harborview Private
           </p>
@@ -39,14 +39,14 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
         <div>
           <motion.h1
             {...enter(0.25)}
-            className="whitespace-nowrap font-grotesk text-[clamp(1rem,4.6vw,1.75rem)] font-bold leading-[1.05] tracking-tight text-hv-ivory sm:text-5xl"
+            className="whitespace-nowrap font-mono-tech text-[clamp(0.7rem,3.4vw,1.25rem)] uppercase leading-[1.25] tracking-[0.12em] text-hv-ivory sm:tracking-[0.16em]"
           >
             Protect your automotive investment.
           </motion.h1>
 
           <motion.p
             {...enter(0.38)}
-            className="mx-auto mt-3 max-w-[17rem] text-[13px] leading-[1.6] text-vapor/60 sm:mt-4 sm:max-w-sm sm:text-base"
+            className="mx-auto mt-3 max-w-[19rem] font-mono-tech text-[10px] uppercase leading-[1.9] tracking-[0.14em] text-hv-ivory/55 sm:mt-4 sm:max-w-md sm:text-[11px]"
           >
             Preferred rates for Harborview Private clients, anywhere in Metro Atlanta.
           </motion.p>
