@@ -29,7 +29,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
       <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-between px-6 pb-7 pt-4 text-center sm:px-8 sm:pb-10 sm:pt-7">
         <motion.div
           {...enter(0.1, -10)}
-          className="flex flex-col items-center gap-1"
+          className="flex flex-col items-center gap-0"
         >
           {/* The wordmark is white chrome on a black plate — screen blending drops the plate
               so the lettering sits on the photograph instead of a black square. */}
@@ -38,7 +38,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
             alt={businessName}
             className="h-14 w-auto mix-blend-screen drop-shadow-[0_1px_8px_rgba(0,0,0,0.5)] sm:h-16"
           />
-          <p className="font-mono-tech text-[9px] uppercase tracking-[0.3em] text-hv-ivory/80 sm:text-[10px]">
+          <p className="-mt-1 font-mono-tech text-[9px] uppercase tracking-[0.3em] text-hv-ivory/80 sm:text-[10px]">
             Harborview Private
           </p>
         </motion.div>
