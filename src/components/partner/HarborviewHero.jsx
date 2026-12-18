@@ -25,7 +25,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
       )}
       <div className="absolute inset-0 bg-gradient-to-b from-obsidian/80 via-obsidian/25 to-obsidian" />
 
-      <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-between px-6 py-7 text-center sm:px-8 sm:py-10 sm:text-left">
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-between px-6 py-7 text-center sm:px-8 sm:py-10">
         <motion.div
           {...enter(0.1, -10)}
           className="flex flex-col items-center gap-2"
@@ -39,18 +39,10 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
         <div>
           <motion.h1
             {...enter(0.25)}
-            className="mx-auto max-w-lg font-grotesk text-[1.75rem] font-bold leading-[1.05] tracking-tight text-vapor sm:mx-0 sm:text-5xl"
+            className="mx-auto max-w-lg font-grotesk text-[1.75rem] font-bold leading-[1.05] tracking-tight text-vapor sm:text-5xl"
           >
-            Mobile detailing, at your door.
+            Care worthy of what you drive.
           </motion.h1>
-
-          <motion.p
-            {...enter(0.38)}
-            className="mx-auto mt-3 max-w-[17rem] text-[13px] leading-[1.6] text-vapor/60 sm:mt-4 sm:mx-0 sm:max-w-sm sm:text-base"
-          >
-            Preferred rates for Harborview Private clients, anywhere in Metro Atlanta.
-          </motion.p>
-
         </div>
       </div>
     </section>
