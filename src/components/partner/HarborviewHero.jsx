@@ -27,8 +27,13 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
       <div className="absolute inset-0 bg-gradient-to-b from-obsidian/70 via-obsidian/20 to-obsidian/85" />
 
       <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-between px-6 pb-7 pt-4 text-center sm:px-8 sm:pb-10 sm:pt-7">
+        {/* The lockup only slides in — never fades. An ancestor opacity below 1 forms its own
+            stacking context, which would stop the wordmark's screen blend from reaching the
+            photograph, so the logo would visibly change the moment the fade finished. */}
         <motion.div
-          {...enter(0.1, -10)}
+          initial={{ y: -10 }}
+          animate={{ y: animate ? 0 : -10 }}
+          transition={{ duration: 0.8, delay: 0.1, ease: EASE }}
           className="flex flex-col items-center gap-0"
         >
           {/* The wordmark is white chrome on a black plate — screen blending drops the plate
