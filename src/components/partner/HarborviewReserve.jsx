@@ -3,7 +3,7 @@ import { format } from 'date-fns';
 import { Check, Loader2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import HarborviewSchedule from '@/components/partner/HarborviewSchedule';
-import { formatPhone, phoneHref } from '@/lib/formatPhone';
+import { formatPhone } from '@/lib/formatPhone';
 
 // The Harborview booking form — rate, car, day, contact. Availability comes from the live
 // calendar; the price is always resolved server-side from the partner rate card.
@@ -217,11 +217,11 @@ export default function HarborviewReserve({ rates, partnerCode, openWeekdays, ph
       </button>
 
       <p className="mt-3 text-center text-[11px] leading-relaxed text-vapor/30">
-        No payment today. We confirm by phone
+        No payment today. We confirm by text
         {phone ? (
           <>
             {' '}
-            <a href={phoneHref(phone)} className="whitespace-nowrap text-vapor/55 transition-colors hover:text-gold">
+            <a href={`sms:${phone.replace(/\D/g, '')}`} className="whitespace-nowrap text-vapor/55 transition-colors hover:text-gold">
               {formatPhone(phone)}
             </a>
           </>

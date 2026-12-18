@@ -55,38 +55,40 @@ function zonedToUtc(dateStr, timeStr, tz) {
 
 function row(label, value) {
   if (!value) return '';
-  return `<tr><td style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
-    <span style="font-family:${MONO};font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#94A3B8;">${label}</span><br>
-    <span style="font-size:15px;color:#E2E8F0;">${esc(value)}</span>
-  </td></tr>`;
+  return `<tr>
+    <td style="padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-family:${MONO};font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#7C8698;white-space:nowrap;">${label}</td>
+    <td align="right" style="padding:12px 0 12px 16px;border-bottom:1px solid rgba(255,255,255,0.05);font-size:14px;line-height:20px;color:#E2E8F0;">${esc(value)}</td>
+  </tr>`;
 }
 
 function buildTeamEmail({ contact, name, phone, vehicle, rateLabel, price, partnerName, dateLabel, time }) {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#0A0B0D;font-family:'Space Grotesk','Segoe UI',Arial,sans-serif;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0A0B0D;">
-<tr><td align="center" style="padding:32px 16px;">
-<table role="presentation" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#14161A;border:1px solid rgba(208,165,57,0.2);">
-  <tr><td style="padding:22px 28px;border-bottom:2px solid #D0A539;">
-    <span style="font-size:16px;font-weight:700;letter-spacing:3px;color:#FFFFFF;">${esc(contact.businessNameHeader)}</span>
-    <span style="float:right;font-family:${MONO};font-size:10px;letter-spacing:2px;color:#D0A539;text-transform:uppercase;">Partner booking</span>
+<tr><td align="center" style="padding:40px 16px;">
+<table role="presentation" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#14161A;border:1px solid rgba(255,255,255,0.07);">
+  <tr><td style="padding:24px 32px;border-bottom:1px solid rgba(255,255,255,0.07);">
+    <span style="font-size:14px;font-weight:700;letter-spacing:4px;color:#FFFFFF;">${esc(contact.businessName)}</span>
+    <span style="float:right;font-family:${MONO};font-size:9px;letter-spacing:2px;color:#D0A539;text-transform:uppercase;padding-top:3px;">New booking</span>
   </td></tr>
-  <tr><td style="padding:26px 28px 4px 28px;">
-    <p style="margin:0 0 6px 0;font-family:${MONO};font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#D0A539;">New booking</p>
-    <h1 style="margin:0;font-family:${SERIF};font-size:26px;line-height:32px;color:#E2E8F0;font-weight:400;">${esc(name)}</h1>
-    <p style="margin:6px 0 0 0;font-family:${MONO};font-size:12px;color:#94A3B8;">${esc(partnerName)} &middot; ${esc(rateLabel)} &middot; $${price}</p>
+  <tr><td style="padding:32px 32px 8px 32px;">
+    <p style="margin:0 0 10px 0;font-family:${MONO};font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#7C8698;">${esc(partnerName)} preferred rate</p>
+    <h1 style="margin:0;font-family:${SERIF};font-size:28px;line-height:34px;color:#F5F2EC;font-weight:400;">${esc(name)}</h1>
+    <p style="margin:8px 0 0 0;font-family:${MONO};font-size:11px;line-height:18px;letter-spacing:1px;color:#D0A539;">${esc(rateLabel)} &nbsp;&middot;&nbsp; $${price}</p>
   </td></tr>
-  <tr><td style="padding:18px 28px 4px 28px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+  <tr><td style="padding:20px 32px 0 32px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid rgba(255,255,255,0.05);">
       ${row('Day', dateLabel)}
       ${row('Time', time)}
       ${row('Phone', phone)}
       ${row('Vehicle', vehicle)}
-      ${row('Partner rate', `${rateLabel} — $${price}`)}
     </table>
   </td></tr>
-  <tr><td style="padding:18px 28px 26px 28px;">
-    <p style="margin:0;font-size:14px;line-height:22px;color:#94A3B8;">This slot is on the calendar and the client is expecting a confirmation call or text.</p>
+  <tr><td style="padding:20px 32px 30px 32px;">
+    <p style="margin:0;font-size:13px;line-height:21px;color:#8A94A6;">This slot is on the calendar and the client has been texted their confirmation.</p>
+  </td></tr>
+  <tr><td style="padding:18px 32px;background:#0F1115;border-top:1px solid rgba(255,255,255,0.05);">
+    <p style="margin:0;font-family:${MONO};font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#5C6675;">${esc(contact.businessName)} &middot; ${esc(partnerName)} &middot; ${esc(dateLabel)}</p>
   </td></tr>
 </table>
 </td></tr></table></body></html>`;
@@ -396,7 +398,14 @@ Deno.serve(async (req) => {
         const dayLabel = new Date(`${date}T12:00:00`).toLocaleDateString('en-US', {
           weekday: 'long', month: 'long', day: 'numeric',
         });
-        const msg = `Hi ${firstName}, your ${contact.businessName} detail is confirmed for ${dayLabel} at ${time} — ${rate.label}, $${price}. Reply here or call ${contact.phone} to change it.`;
+        const msg = [
+          `Hi ${firstName} — your ${contact.businessName} detail is confirmed.`,
+          '',
+          `${dayLabel} at ${time}`,
+          `${rate.label} · $${price}`,
+          '',
+          'Reply to this text with any changes.',
+        ].join('\n');
         const r = await base44.asServiceRole.functions.invoke('sendMessage', {
           customer_id: customer ? customer.id : null,
           customer_phone: phoneDigits,
