@@ -54,7 +54,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
             {/* The wrapper shrink-wraps the text, so the rule above it is exactly as long as the
                 wordmark line. It also pulls up into the wordmark's own empty plate margin, so the
                 rule and text sit right under the lettering. */}
-            <div className="-mt-3 flex w-fit flex-col items-center">
+            <div className="-mt-6 flex w-fit flex-col items-center">
               <span className="block h-px w-full bg-white/70" />
               <p className="mt-1 font-mono-tech text-[9px] uppercase tracking-[0.3em] text-white sm:text-[10px]">
                 Harborview Private
