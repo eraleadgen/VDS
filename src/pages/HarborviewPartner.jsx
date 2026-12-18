@@ -11,7 +11,7 @@ import HarborviewReserve from '@/components/partner/HarborviewReserve';
 // booking form that carries the rates. VDS is the brand; Harborview is the client we host.
 const PARTNER_CODE = 'harborview';
 const LOGO = 'https://media.base44.com/images/public/6a191df337222815cd0b1f5e/6a27779cd_1773368635248-a065bd31-ddf6-4b1c-87dc-3a6080dc60f8.png';
-const HERO_IMAGE = 'https://media.base44.com/images/public/6a191df337222815cd0b1f5e/579e803666ab0bd0845bd4f5f89756bb_generated_image.png';
+const HERO_IMAGE = 'https://media.base44.com/images/public/6a191df337222815cd0b1f5e/cf23e5dab566d160bd4d73657664fa82_generated_image.png';
 
 export default function HarborviewPartner() {
   const config = useBusinessConfig();

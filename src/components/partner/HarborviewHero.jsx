@@ -20,10 +20,10 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
           src={heroImage}
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover object-[80%_50%] sm:object-center"
+          className="absolute inset-0 h-full w-full object-cover object-center"
         />
       )}
-      <div className="absolute inset-0 bg-gradient-to-b from-obsidian/80 via-obsidian/25 to-obsidian" />
+      <div className="absolute inset-0 bg-gradient-to-b from-obsidian/70 via-transparent to-obsidian/90" />
 
       <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-between px-6 py-7 text-center sm:px-8 sm:py-10">
         <motion.div
