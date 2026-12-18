@@ -16,7 +16,7 @@ const PACKETS = {
       { h: 'How Referrals Work', body: 'Every partner receives a unique referral code and referral link. When a customer books through your link, they are tagged to you in our system. You earn $30 for the client\u2019s first paid detail (one-time per client), $100 when they later book a ceramic coating (one per client), and $100 when they later book a paint correction (one per client) \u2014 even months later. You also earn $30 one-time when a referred client registers for VDS Gold.', icon: Share2 },
       { h: 'Your Referral Link', body: 'Visit the Referral Link tab to view, copy, and share your unique referral link and QR code. Share the link via text or display the QR code at the dealership. Every scan routes to the booking page with your code baked in.', icon: CreditCard },
       { h: 'What Counts as a Conversion', body: 'A referral converts when the customer pays for a service. Your portal shows a per-client tracker \u2014 Detail 0/1 \u2192 1/1, Ceramic 0/1 \u2192 1/1, Paint Correction 0/1 \u2192 1/1 \u2014 plus total revenue and Gold memberships generated on your Overview dashboard.', icon: Gift },
-      { h: 'Support', body: 'For questions about referrals, payouts, or your card, contact the VDS team at Valetdetailingservice@gmail.com or (470) 412-8986.', icon: Phone },
+      { h: 'Support', body: 'For questions about referrals, payouts, or your card, contact the VDS team at Valetdetailingservice@gmail.com or (470) 944-6485.', icon: Phone },
     ],
   },
   specialist: {
@@ -31,7 +31,7 @@ const PACKETS = {
       { h: 'Job Lifecycle', body: 'Assigned → Accepted → Driving → Arrived → In Progress → Quality Check → Completed → Photos Uploaded. Update your job status from the Jobs tab as you progress; customers are notified at key milestones.', icon: Share2 },
       { h: 'Completion & Photos', body: 'When you finish a job, submit before/after photos and completion notes. These power customer deliverables and your performance metrics.', icon: Gift },
       { h: 'Reviews & Upsells', body: 'Request a review after a quality job, and recommend upsells (coatings, Gold membership) where appropriate. These drive your conversion metrics.', icon: Network },
-      { h: 'Support', body: 'For scheduling issues or account help, contact the VDS team at Valetdetailingservice@gmail.com or (470) 412-8986.', icon: Phone },
+      { h: 'Support', body: 'For scheduling issues or account help, contact the VDS team at Valetdetailingservice@gmail.com or (470) 944-6485.', icon: Phone },
     ],
   },
   admin: null, // admins see the partner packet as a preview
@@ -49,7 +49,7 @@ const buildPrintHtml = (variant) => {
       <h2>${s.h}</h2>
       <p>${s.body}</p>
     `).join('<div class="sep"></div>')}
-    <div class="foot">Valet Detailing Service LLC · (470) 412-8986 · ${host}</div>
+    <div class="foot">Valet Detailing Service LLC · (470) 944-6485 · ${host}</div>
   `;
 };
 

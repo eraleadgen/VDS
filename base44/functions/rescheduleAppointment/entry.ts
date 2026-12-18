@@ -192,7 +192,7 @@ Deno.serve(async (req) => {
     try {
       const firstName = (appt.customer_name || '').split(' ')[0] || 'there';
       if (appt.customer_phone && appt.sms_consent !== false) {
-        const msg = `Hi ${firstName}, your VDS Mobile appointment has been rescheduled to ${new_date} at ${new_time}. Service: ${appt.service_label || 'Detailing'}.${appt.service_address ? ' Address: ' + appt.service_address : ''} Questions? Call/text (470) 412-8986. — VDS Mobile`;
+        const msg = `Hi ${firstName}, your VDS Mobile appointment has been rescheduled to ${new_date} at ${new_time}. Service: ${appt.service_label || 'Detailing'}.${appt.service_address ? ' Address: ' + appt.service_address : ''} Questions? Call/text (470) 944-6485. — VDS Mobile`;
         await base44.asServiceRole.functions.invoke('sendMessage', {
           customer_phone: appt.customer_phone, message_type: 'reschedule_confirmation', content: msg,
           customer_name: appt.customer_name || '', scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
@@ -235,7 +235,7 @@ Deno.serve(async (req) => {
     </table>
   </td></tr>
   <tr><td style="padding:20px 28px 8px 28px;">
-    <p style="margin:0;font-size:15px;line-height:25px;color:#CBD5E1;">Need to make changes? Call or text us at <strong style="color:#D4AF37;">(470) 412-8986</strong>.</p>
+    <p style="margin:0;font-size:15px;line-height:25px;color:#CBD5E1;">Need to make changes? Call or text us at <strong style="color:#D4AF37;">(470) 944-6485</strong>.</p>
   </td></tr>
   <tr><td style="background-color:#0A0B0D;padding:22px 28px;border-top:2px solid #D4AF37;">
     <p style="margin:0 0 6px 0;font-size:15px;color:#E2E8F0;font-weight:600;">&mdash; The VDS Mobile Team</p>

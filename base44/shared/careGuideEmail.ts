@@ -147,7 +147,7 @@ function buildEmailHtml(guide, firstName, guideKey, website) {
     ${sections}
     ${goldCtaHtml(website)}
     ${buttons}
-    <p style="margin-top:28px;padding-top:18px;border-top:1px solid rgba(212,175,55,0.25);font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;color:#E2E8F0;opacity:0.5;text-align:center;text-transform:uppercase;">Valet Detailing Service LLC · (470) 412-8986 · ${websiteHost}</p>
+    <p style="margin-top:28px;padding-top:18px;border-top:1px solid rgba(212,175,55,0.25);font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;color:#E2E8F0;opacity:0.5;text-align:center;text-transform:uppercase;">Valet Detailing Service LLC · (470) 944-6485 · ${websiteHost}</p>
   </div></body></html>`;
 }
 

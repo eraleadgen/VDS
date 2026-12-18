@@ -151,6 +151,46 @@ const TOOLS = [
   { type: 'function', function: { name: 'specialist_followup', description: 'Flag a request for specialist follow-up (custom work, complex corrections).', parameters: { type: 'object', properties: { phone: { type: 'string' }, reason: { type: 'string' }, notes: { type: 'string' } }, required: ['reason'] } } },
 ];
 
+// ── Team tools ─────────────────────────────────────────────────────────
+// The owner and Shane text this same number. For them Valerie is an ops assistant, not a
+// customer concierge: the one job they need is "we just finished — send the review request".
+const TEAM_TOOLS = [
+  {
+    type: 'function',
+    function: {
+      name: 'send_review_request',
+      description: 'Send the post-detail review request to the customer whose job the team just finished. Call this as soon as they say a job is done.',
+      parameters: {
+        type: 'object',
+        properties: {
+          customer: { type: 'string', description: 'The customer name or phone number exactly as the team said it.' },
+          job_id: { type: 'string', description: 'Only when the team picked one of the candidates offered.' },
+        },
+      },
+    },
+  },
+];
+
+function buildTeamPrompt(cfg) {
+  const c = cfg.concierge || {};
+  const name = c.name || 'Valerie';
+  return [
+    'You are ' + name + ', the assistant for the ' + cfg.business_name + ' team. You are texting with the owner and Shane — staff, not customers.',
+    'FORMAT: This is SMS. Plain text only, no markdown, no lists. One or two short sentences.',
+    '',
+    'WHAT YOU DO:',
+    '- When they say a job is finished ("done", "wrapped up", "finished the Hendersons"), call send_review_request with the customer name or phone they mention.',
+    '- If the tool returns candidates, list them in one line and ask which one.',
+    '- If the tool says it sent the request, confirm with the customer name. If it reports an error, say what it was in plain words.',
+    '- If they give no customer at all, ask who the job was for.',
+    '- Never quote prices, book appointments, or answer as if they were a customer.',
+    '',
+    'BUSINESS INFO:',
+    '- Phone: ' + (cfg.business_phone || 'n/a'),
+    '- Timezone: ' + (cfg.timezone || 'America/New_York'),
+  ].join('\n');
+}
+
 // OpenAI call imported from shared/conciergeHelpers.ts
 
 // ── Tool execution (internally via valerieTools) ───────────────────────
@@ -369,8 +409,19 @@ Deno.serve(async (req) => {
     ).catch(() => []);
     const ordered = history.slice().reverse();
 
-    const customerCtx = await getCustomerContext(base44, phone, businessId);
-    const systemPrompt = buildSystemPrompt(cfg, customerCtx);
+    // The team (owner + Shane) text this same number. Their numbers come from VDS_TEAM_PHONE
+    // (comma-separated) plus any staff listed on BusinessConfig.technicians — matched on the
+    // last 10 digits.
+    const senderDigits = e164.replace(/\D/g, '');
+    const teamNumbers = [
+      ...String(Deno.env.get('VDS_TEAM_PHONE') || '').split(/[,;]/),
+      ...(cfg.technicians || []).map(t => t.phone || ''),
+    ].map(n => n.replace(/\D/g, '')).filter(n => n.length >= 10);
+    const isTeam = teamNumbers.some(n => n.slice(-10) === senderDigits.slice(-10));
+
+    const customerCtx = isTeam ? null : await getCustomerContext(base44, phone, businessId);
+    const systemPrompt = isTeam ? buildTeamPrompt(cfg) : buildSystemPrompt(cfg, customerCtx);
+    const tools = isTeam ? TEAM_TOOLS : TOOLS;
 
     const messages = [{ role: 'system', content: systemPrompt }];
     for (const m of ordered) {
@@ -380,7 +431,7 @@ Deno.serve(async (req) => {
     messages.push({ role: 'user', content: message });
 
     // Agent loop — execute tools, then produce the final reply (max 5 tool rounds).
-    let msg = await callOpenAI(messages, TOOLS);
+    let msg = await callOpenAI(messages, tools);
     let rounds = 0;
     while (msg && msg.tool_calls && msg.tool_calls.length && rounds < 5) {
       rounds++;
@@ -396,7 +447,7 @@ Deno.serve(async (req) => {
         const result = await executeTool(base44, name, args);
         messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(result) });
       }
-      msg = await callOpenAI(messages, TOOLS);
+      msg = await callOpenAI(messages, tools);
     }
 
     const finalText = (msg && msg.content) ? String(msg.content).trim() : "I'm sorry, I had trouble with that — could you rephrase?";

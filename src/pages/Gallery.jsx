@@ -208,7 +208,7 @@ export default function Gallery() {
         <p className="text-xs font-mono-tech tracking-[0.3em] text-gold/70 mb-4">READY FOR YOUR VEHICLE?</p>
         <h2 className="text-3xl font-grotesk font-bold text-vapor mb-6">BOOK YOUR DETAIL</h2>
         <a
-          href="sms:+14704128986"
+          href="sms:+14709446485"
           className="inline-block bg-vapor text-obsidian px-10 py-4 text-sm font-mono-tech tracking-widest hover:bg-gold transition-colors duration-300 rounded-sm"
         >
           TEXT FOR A QUOTE

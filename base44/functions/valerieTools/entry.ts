@@ -255,6 +255,58 @@ async function actSpecialistFollowup(base44, data, businessId) {
   return { success: true, speech: `I've flagged this for our specialist team. They'll reach out to you at ${cleanPhone} shortly.` };
 }
 
+// ── Team flow: "we just finished the detail for the Hendersons" → review request ──
+// Only reachable from the team's own phones (valerie decides that before exposing the tool).
+const STOP_WORDS = new Set(['the', 'for', 'job', 'done', 'finished', 'wrapped', 'detail', 'just', 'and', 'with', 'was', 'are', 'our', 'this', 'that', 'them', 'his', 'her', 'today', 'yesterday', 'send', 'review', 'request']);
+
+async function actSendReviewRequest(base44, data, businessId) {
+  const jobs = await base44.asServiceRole.entities.Job
+    .filter({ business_id: businessId }, '-appointment_date', 100)
+    .catch(() => []);
+  const open = (jobs || []).filter(j =>
+    j.status !== 'cancelled' && !j.review_requested && !j.review_submitted
+  );
+
+  let job = null;
+  if (data.job_id) {
+    job = open.find(j => j.id === data.job_id) || null;
+    if (!job) return { error: 'That job already has a review request, or it is cancelled.' };
+  } else {
+    const q = String(data.customer || '').trim();
+    if (!q) return { error: 'Which customer was that job for?' };
+    const qDigits = q.replace(/\D/g, '');
+    const tokens = q.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !STOP_WORDS.has(w));
+
+    const matches = open.filter(j => {
+      const name = (j.customer_name || '').toLowerCase();
+      if (tokens.length && tokens.some(t => name.includes(t))) return true;
+      const phone = (j.customer_phone || '').replace(/\D/g, '');
+      if (qDigits.length >= 7 && phone) return phone.slice(-10) === qDigits.slice(-10);
+      if (qDigits.length >= 4 && phone) return phone.slice(-10).includes(qDigits.slice(-4));
+      return false;
+    });
+
+    if (!matches.length) return { error: `I don't have a finished job matching "${q}".` };
+    if (matches.length > 1) {
+      return {
+        error: 'More than one job matches — which one?',
+        candidates: matches.slice(0, 5).map(j => ({
+          job_id: j.id, customer: j.customer_name, date: j.appointment_date, service: j.service_label,
+        })),
+      };
+    }
+    job = matches[0];
+  }
+
+  const r = await base44.asServiceRole.functions.invoke('scheduler', {
+    action: 'internal_request_review', business_id: businessId, job_id: job.id,
+    scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
+  });
+  const res = r?.data ?? r;
+  if (!res || res.error) return { error: res?.error || 'The review request could not be sent.' };
+  return { success: true, customer: job.customer_name, channel: res.channel || null };
+}
+
 function actGetServices(config) {
   const catalog = config.services
     .filter(s => s.category !== 'membership')
@@ -309,6 +361,8 @@ Deno.serve(async (req) => {
         result = await actCheckGoldStatus(base44, data, businessId); outcome = 'info_provided'; break;
       case 'specialist_followup':
         result = await actSpecialistFollowup(base44, data, businessId); outcome = 'other'; break;
+      case 'send_review_request':
+        result = await actSendReviewRequest(base44, data, businessId); outcome = result.success ? 'other' : 'error'; break;
       case 'check_availability': {
         const r = await base44.asServiceRole.functions.invoke('scheduler', { action: 'check_availability', business_id: businessId, date: data.date, service: data.service, vehicle_type: data.vehicleType });
         result = r?.data ?? r; outcome = 'info_provided'; break;

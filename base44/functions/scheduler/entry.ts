@@ -866,6 +866,22 @@ Deno.serve(async (req) => {
     if (action === 'admin_users') return Response.json(await adminUsers(base44));
     if (action === 'admin_gcal_events') return Response.json(await adminGcalEvents(base44, body));
 
+    // ── Internal review request (SCHEDULER_TOKEN) ──
+    // The team texts Valerie when a job is finished; she asks for the review request on their
+    // behalf. There is no logged-in user on an inbound SMS, so this path is trusted by token.
+    if (action === 'internal_request_review') {
+      const schedulerToken = Deno.env.get('SCHEDULER_TOKEN');
+      if (!schedulerToken || body.scheduler_token !== schedulerToken) {
+        return Response.json({ error: 'Unauthorized.' }, { status: 401 });
+      }
+      const job = body.job_id ? await base44.asServiceRole.entities.Job.get(body.job_id) : null;
+      if (!job) return Response.json({ error: 'Job not found.' }, { status: 404 });
+      if (job.business_id && job.business_id !== cfg.business_id) {
+        return Response.json({ error: 'Job not found.' }, { status: 404 });
+      }
+      return Response.json(await requestReview(base44, body, cfg, job));
+    }
+
     // ── Job-scoped actions (Phase 7+8: specialist portal operates on the Job entity) ──
     if (['update_job_status', 'request_review', 'update_consultation_status'].includes(action)) {
       const job = body.job_id ? await base44.asServiceRole.entities.Job.get(body.job_id) : null;

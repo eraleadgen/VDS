@@ -316,6 +316,6 @@ export function buildGuidePrintHtml(guide, websiteHost) {
     <div class="callout"><p>${guide.intro}</p></div>
     ${sections}
     ${cta}
-    <div class="foot">Valet Detailing Service LLC · (470) 412-8986 · ${host}</div>
+    <div class="foot">Valet Detailing Service LLC · (470) 944-6485 · ${host}</div>
   `;
 }
