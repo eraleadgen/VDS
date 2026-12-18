@@ -74,9 +74,11 @@
   100% { background-position: 200% center; }
 }
 
+/* The shine travels exactly one full tile per cycle (200% with a 200% tile is one repeat),
+   so it never jumps or stops mid-pass — it reads as an endless clean sweep. */
 @keyframes goldShine {
-  0% { background-position: 150% center; }
-  100% { background-position: -50% center; }
+  0%   { background-position: 0% center; }
+  100% { background-position: 200% center; }
 }
 
 @keyframes rotateBorderGlow {
@@ -125,12 +127,22 @@
 }
 
 .gold-shine-text {
-  background-image: linear-gradient(105deg, rgb(var(--gold-dark)) 0%, rgb(var(--gold-dark)) 30%, rgb(var(--gold)) 40%, rgb(var(--gold)) 45%, rgb(var(--gold-light)) 50%, rgb(var(--gold)) 55%, rgb(var(--gold)) 60%, rgb(var(--gold-dark)) 70%, rgb(var(--gold-dark)) 100%);
-  background-size: 600% 100%;
+  background-image: linear-gradient(100deg,
+    rgb(var(--gold-dark)) 0%,
+    rgb(var(--gold-dark)) 30%,
+    rgb(var(--gold)) 42%,
+    rgb(var(--gold-light)) 47%,
+    #FFFDF2 50%,
+    rgb(var(--gold-light)) 53%,
+    rgb(var(--gold)) 58%,
+    rgb(var(--gold-dark)) 70%,
+    rgb(var(--gold-dark)) 100%);
+  background-size: 200% 100%;
+  background-repeat: repeat;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  animation: goldShine 6s linear infinite;
+  animation: goldShine 4.5s linear infinite;
 }
 
 /* Harborview hero lockup: the chrome wordmark catches light in slow passes. Its plate is
@@ -138,9 +150,9 @@
    rather than an overlay band that would show as a rectangle over the plate. */
 @keyframes hvLogoShimmer {
   0%, 100% { filter: brightness(1) drop-shadow(0 1px 8px rgba(0,0,0,0.5)); }
-  50%      { filter: brightness(1.32) drop-shadow(0 0 10px rgba(208,165,57,0.35)); }
+  45%      { filter: brightness(1.6) drop-shadow(0 0 14px rgba(208,165,57,0.6)); }
 }
-.hv-logo-shimmer { animation: hvLogoShimmer 5.5s ease-in-out infinite; }
+.hv-logo-shimmer { animation: hvLogoShimmer 4.5s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .hv-logo-shimmer { animation: none; }
 }
