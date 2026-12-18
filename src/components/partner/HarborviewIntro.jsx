@@ -84,7 +84,7 @@ export default function HarborviewIntro({ onDone }) {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.8, duration: 0.7, ease: 'easeOut' }}
-            className="font-mono-tech text-[9px] uppercase tracking-[0.42em] text-hv-ivory/60"
+            className="font-mono-tech text-[9px] uppercase tracking-[0.42em] text-white"
           >
             Harborview Private
           </motion.p>

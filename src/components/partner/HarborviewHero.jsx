@@ -55,8 +55,8 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
                 wordmark line. It also pulls up into the wordmark's own empty plate margin, so the
                 rule and text sit right under the lettering. */}
             <div className="-mt-3 flex w-fit flex-col items-center">
-              <span className="block h-px w-full bg-hv-ivory/35" />
-              <p className="mt-1 font-mono-tech text-[9px] uppercase tracking-[0.3em] text-hv-ivory/80 sm:text-[10px]">
+              <span className="block h-px w-full bg-white/70" />
+              <p className="mt-1 font-mono-tech text-[9px] uppercase tracking-[0.3em] text-white sm:text-[10px]">
                 Harborview Private
               </p>
             </div>
