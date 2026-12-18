@@ -11,13 +11,13 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName }) {
           src={heroImage}
           alt=""
           aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover object-[70%_45%] sm:object-center"
+          className="absolute inset-0 h-full w-full object-cover object-center"
         />
       )}
       <div className="absolute inset-0 bg-gradient-to-b from-obsidian/80 via-obsidian/25 to-obsidian" />
 
-      <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-between px-6 py-7 sm:px-8 sm:py-10">
-        <div className="flex items-center gap-3">
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-between px-6 py-7 text-center sm:px-8 sm:py-10 sm:text-left">
+        <div className="flex items-center justify-center gap-3 sm:justify-start">
           <img src={logoUrl} alt={businessName} className="h-7 w-auto" />
           <span className="h-3.5 w-px bg-vapor/25" />
           <p className="font-mono-tech text-[9px] uppercase tracking-[0.18em] text-gold">
@@ -26,11 +26,11 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName }) {
         </div>
 
         <div>
-          <h1 className="max-w-lg font-display text-[1.75rem] leading-[1.1] tracking-[-0.01em] text-vapor sm:text-5xl">
+          <h1 className="mx-auto max-w-lg font-display text-[1.75rem] leading-[1.1] tracking-[-0.01em] text-vapor sm:mx-0 sm:text-5xl">
             Mobile detailing, at your door.
           </h1>
 
-          <p className="mt-3 max-w-sm text-[13px] leading-[1.65] text-vapor/60 sm:mt-4 sm:text-base">
+          <p className="mx-auto mt-3 max-w-sm text-[13px] leading-[1.65] text-vapor/60 sm:mt-4 sm:mx-0 sm:text-base">
             Preferred rates for Harborview clients. We come to your home or office, anywhere in
             Metro Atlanta.
           </p>
