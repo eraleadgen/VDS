@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Instagram, Phone, Mail } from 'lucide-react';
 import { useBusinessName, useBusinessConfig, useMembershipPlan } from '@/lib/BusinessConfigContext';
 import { usePlanFeatures } from '@/lib/usePlanFeatures';
+import { formatPhone, phoneHref } from '@/lib/formatPhone';
 
 const LOGO = "https://media.base44.com/images/public/6a191df337222815cd0b1f5e/6a27779cd_1773368635248-a065bd31-ddf6-4b1c-87dc-3a6080dc60f8.png";
 
@@ -11,8 +12,7 @@ export default function Footer() {
   const plan = useMembershipPlan();
   const { hasFeature } = usePlanFeatures();
   const legalName = config?.legal_name || businessName;
-  const phone = config?.business_phone || '';
-  const phoneHref = `tel:${phone.replace(/[^0-9+]/g, '')}`;
+  const phone = formatPhone(config?.business_phone);
   const email = config?.business_email || '';
   const address = config?.business_address || '';
   const instagram = config?.social_links?.instagram || '';
@@ -94,7 +94,7 @@ export default function Footer() {
             <p className="text-xs font-mono-tech tracking-widest text-gold mb-6">CONTACT</p>
             <div className="flex flex-col gap-4">
               {phone && (
-                <a href={phoneHref} className="flex items-center gap-3 text-sm text-vapor/50 hover:text-vapor transition-colors duration-200 font-mono-tech">
+                <a href={phoneHref(phone)} className="flex items-center gap-3 text-sm text-vapor/50 hover:text-vapor transition-colors duration-200 font-mono-tech">
                   <Phone size={13} className="text-gold" />
                   Call / Text {phone}
                 </a>
