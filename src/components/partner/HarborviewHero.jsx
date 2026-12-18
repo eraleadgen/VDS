@@ -51,14 +51,6 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
               alt={businessName}
               className="block h-[5.25rem] w-auto mix-blend-screen sm:h-24"
             />
-            {/* The wrapper shrink-wraps the text, so the rule above it is exactly as long as the
-                wordmark line. It also pulls up into the wordmark's own empty plate margin, so the
-                rule and text sit right under the lettering. */}
-            <div className="-mt-6 flex w-fit flex-col items-center">
-              <p className="font-mono-tech text-[9px] uppercase tracking-[0.3em] text-white sm:text-[10px]">
-                Harborview Private
-              </p>
-            </div>
           </motion.div>
         </div>
       </div>
