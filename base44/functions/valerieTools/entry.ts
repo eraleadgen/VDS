@@ -11,6 +11,7 @@
 // always match the website's custom pricing engine UI.
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.39';
+import { parseTimeTo24h, zonedToUtc } from '../../shared/timezone.ts';
 
 function normalizePhone(p) { return p ? p.replace(/[^\d+]/g, '') : ''; }
 function toE164(phone) {
@@ -406,6 +407,235 @@ async function actConfirmAppointment(base44, data, config, businessId) {
   };
 }
 
+// ── Team flow: everything else about a client ──────────────────────────
+// The team texts Valerie about clients; she finds the right person, then messages,
+// reschedules, cancels, or answers questions about them.
+const CLIENT_STOP_WORDS = new Set([...CONFIRM_STOP_WORDS, 'move', 'push', 'reschedule', 'change', 'switch', 'cancel', 'tell', 'say', 'ask', 'let', 'know', 'message', 'msg', 'info', 'number', 'phone', 'when', 'what', 'who', 'about', 'their', 'they', 'them', 'resched']);
+
+// Find the client the team is talking about — CRM records first, then job history
+// (so a guest who never registered is still found).
+async function findClients(base44, businessId, q) {
+  const raw = String(q || '').trim();
+  const qDigits = raw.replace(/\D/g, '');
+  const tokens = raw.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !CLIENT_STOP_WORDS.has(w));
+  if (!tokens.length && qDigits.length < 4) return [];
+
+  const [customers, jobs] = await Promise.all([
+    base44.asServiceRole.entities.Customer.filter({ business_id: businessId }, '-created_date', 300).catch(() => []),
+    base44.asServiceRole.entities.Job.filter({ business_id: businessId }, '-appointment_date', 200).catch(() => []),
+  ]);
+
+  const hit = (name, phone) => {
+    const n = String(name || '').toLowerCase();
+    const p = String(phone || '').replace(/\D/g, '');
+    if (tokens.length && tokens.some(t => n.includes(t))) return true;
+    if (qDigits.length >= 7 && p) return p.slice(-10) === qDigits.slice(-10);
+    if (qDigits.length >= 4 && p) return p.slice(-10).includes(qDigits.slice(-4));
+    return false;
+  };
+  const keyOf = (phone, name) => String(phone || '').replace(/\D/g, '').slice(-10) || String(name || '').toLowerCase();
+
+  const out = new Map();
+  for (const c of customers || []) {
+    const name = [c.first_name, c.last_name].filter(Boolean).join(' ');
+    if (hit(name, c.phone)) out.set(keyOf(c.phone, name), { customer_id: c.id, name, phone: c.phone });
+  }
+  for (const j of jobs || []) {
+    if (!hit(j.customer_name, j.customer_phone)) continue;
+    const k = keyOf(j.customer_phone, j.customer_name);
+    if (!out.has(k)) out.set(k, { customer_id: j.customer_id || null, name: j.customer_name, phone: j.customer_phone });
+  }
+  return [...out.values()];
+}
+
+function askWhichClient(matches) {
+  return {
+    error: 'More than one client matches — which one?',
+    candidates: matches.slice(0, 5).map(m => ({ customer: m.name, phone: m.phone })),
+  };
+}
+
+async function findUpcomingJob(base44, businessId, q, jobId) {
+  const jobs = await base44.asServiceRole.entities.Job
+    .filter({ business_id: businessId }, '-appointment_date', 100)
+    .catch(() => []);
+  const today = new Date().toISOString().split('T')[0];
+  const upcoming = (jobs || []).filter(j =>
+    j.appointment_date && j.appointment_date >= today &&
+    !['cancelled', 'completed', 'review_requested'].includes(j.status)
+  );
+  if (jobId) {
+    const job = upcoming.find(j => j.id === jobId);
+    return job ? { job } : { error: 'I could not find that appointment on the calendar.' };
+  }
+  if (!String(q || '').trim()) return { error: 'Which client is this about?' };
+  const matches = matchJobsByText(upcoming, String(q).trim(), CONFIRM_STOP_WORDS);
+  if (!matches.length) return { error: `I don't have an upcoming appointment matching "${q}".` };
+  if (matches.length > 1) {
+    return {
+      error: 'More than one appointment matches — which one?',
+      candidates: matches.slice(0, 5).map(j => ({
+        job_id: j.id, customer: j.customer_name, date: j.appointment_date,
+        time: j.appointment_time, service: j.service_label,
+      })),
+    };
+  }
+  return { job: matches[0] };
+}
+
+// "What's Marcus's number / when is the Hendersons' appointment / how much have the Lees spent"
+async function actLookupClient(base44, data, businessId) {
+  const matches = await findClients(base44, businessId, data.customer);
+  if (!matches.length) return { error: `I can't find a client matching "${data.customer}".` };
+  if (matches.length > 1) return askWhichClient(matches);
+  const m = matches[0];
+
+  const customer = m.customer_id
+    ? await base44.asServiceRole.entities.Customer.get(m.customer_id).catch(() => null)
+    : await findCustomer(base44, m.phone, null, businessId);
+  const vehicles = await findCustomerVehicles(base44, customer, businessId);
+  const jobs = await base44.asServiceRole.entities.Job
+    .filter({ business_id: businessId }, '-appointment_date', 200)
+    .catch(() => []);
+  const phoneKey = String(m.phone || '').replace(/\D/g, '').slice(-10);
+  const mine = (jobs || []).filter(j =>
+    (customer && j.customer_id && j.customer_id === customer.id) ||
+    (phoneKey && String(j.customer_phone || '').replace(/\D/g, '').slice(-10) === phoneKey)
+  );
+  const today = new Date().toISOString().split('T')[0];
+  const upcoming = mine
+    .filter(j => j.appointment_date && j.appointment_date >= today && !['cancelled', 'completed', 'review_requested'].includes(j.status))
+    .sort((a, b) => String(a.appointment_date).localeCompare(String(b.appointment_date)))[0] || null;
+  const done = mine.filter(j => ['completed', 'review_requested'].includes(j.status));
+  const lastJob = done.sort((a, b) => String(b.appointment_date || '').localeCompare(String(a.appointment_date || '')))[0] || null;
+
+  return {
+    success: true,
+    client: {
+      name: m.name || customerFullName(customer),
+      phone: m.phone || customer?.phone || '',
+      email: customer?.email || '',
+      vehicles: vehicles.map(v => [v.year, v.make, v.model].filter(Boolean).join(' ')),
+      completed_jobs: done.length,
+      lifetime_revenue: customer?.lifetime_revenue || 0,
+      review_status: customer?.review_status || 'no_review',
+      upcoming: upcoming
+        ? { date: upcoming.appointment_date, time: upcoming.appointment_time, service: upcoming.service_label, status: upcoming.status, price: upcoming.final_price ?? upcoming.estimated_price }
+        : null,
+      last_job: lastJob
+        ? { date: lastJob.appointment_date, service: lastJob.service_label, price: lastJob.final_price ?? lastJob.estimated_price }
+        : null,
+      notes: customer?.notes || '',
+    },
+  };
+}
+
+// "Text Marcus we're running 20 minutes late"
+async function actMessageClient(base44, data, businessId) {
+  const text = String(data.message || '').trim();
+  if (!text) return { error: 'What should I say to them?' };
+  const matches = await findClients(base44, businessId, data.customer);
+  if (!matches.length) return { error: `I can't find a client matching "${data.customer}".` };
+  if (matches.length > 1) return askWhichClient(matches);
+  const m = matches[0];
+  if (!m.phone) return { error: `I don't have a phone number for ${m.name}.` };
+
+  const r = await base44.asServiceRole.functions.invoke('sendMessage', {
+    customer_phone: m.phone, customer_id: m.customer_id || undefined,
+    message_type: 'valerie_reply', content: text,
+    customer_name: m.name, business_id: businessId,
+    scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
+  }).catch(() => null);
+  const res = r?.data ?? r;
+  if (!res || res.error) return { error: res?.error || 'The message could not be sent.' };
+  if (!res.sent) return { error: `I couldn't reach ${m.name} (${res.reason || res.channel || 'blocked'}).` };
+
+  return {
+    success: true, customer: m.name, phone: m.phone, channel: res.channel,
+    speech: `Sent to ${m.name} by ${res.channel}.`,
+  };
+}
+
+// "Push the Hendersons to Tuesday at 10"
+async function actRescheduleClient(base44, data, config, businessId) {
+  const found = await findUpcomingJob(base44, businessId, data.customer, data.job_id);
+  if (!found.job) return found;
+  const job = found.job;
+
+  const newDate = String(data.new_date || '').trim();
+  const t24 = parseTimeTo24h(String(data.new_time || ''));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate) || !t24) {
+    return { error: 'I need the new day and time — for example "Tuesday at 10am".' };
+  }
+  const tz = config.cfg.timezone || 'America/New_York';
+  const startUtc = zonedToUtc(newDate, t24, tz);
+
+  const appts = await base44.asServiceRole.entities.Appointment
+    .filter({ business_id: businessId, job_id: job.id }).catch(() => []);
+  const appt = (appts || [])[0];
+  if (appt) {
+    const r = await base44.asServiceRole.functions.invoke('scheduler', {
+      action: 'reschedule', business_id: businessId, appointment_id: appt.id,
+      new_startUtc: startUtc.toISOString(), new_date: newDate,
+      scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
+    });
+    const res = r?.data ?? r;
+    if (res && res.error) return { error: res.error };
+  }
+
+  await base44.asServiceRole.entities.Job.update(job.id, {
+    appointment_date: newDate, appointment_time: t24, status: 'rescheduled',
+  }).catch(() => {});
+
+  const firstName = (job.customer_name || 'there').split(' ')[0];
+  const when = `${formatDayLabel(newDate, tz)} at ${formatTimeLabel(t24)}`;
+  let delivery = { sent: false };
+  if (job.customer_phone) {
+    const r2 = await base44.asServiceRole.functions.invoke('sendMessage', {
+      customer_phone: job.customer_phone, customer_id: job.customer_id || undefined,
+      message_type: 'valerie_reply',
+      content: `Hi ${firstName}, your ${job.service_label || 'detail'} has moved to ${when}. Reply here if that does not work for you.`,
+      customer_name: job.customer_name, business_id: businessId,
+      scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
+    }).catch(() => null);
+    delivery = r2?.data ?? r2 ?? delivery;
+  }
+
+  return {
+    success: true, customer: job.customer_name, date: newDate, time: t24,
+    notified: !!delivery?.sent, channel: delivery?.channel || null,
+    speech: `Moved ${firstName} to ${when}${delivery?.sent ? ' and texted them' : ''}.`,
+  };
+}
+
+// "Cancel the Nguyens"
+async function actCancelClient(base44, data, businessId) {
+  const found = await findUpcomingJob(base44, businessId, data.customer, data.job_id);
+  if (!found.job) return found;
+  const job = found.job;
+
+  const appts = await base44.asServiceRole.entities.Appointment
+    .filter({ business_id: businessId, job_id: job.id }).catch(() => []);
+  const appt = (appts || [])[0];
+
+  if (appt) {
+    const r = await base44.asServiceRole.functions.invoke('scheduler', {
+      action: 'cancel', business_id: businessId, appointment_id: appt.id,
+      scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
+    });
+    const res = r?.data ?? r;
+    if (res && res.error) return { error: res.error };
+  } else {
+    await base44.asServiceRole.entities.Job.update(job.id, { status: 'cancelled' }).catch(() => {});
+  }
+
+  return {
+    success: true, customer: job.customer_name,
+    date: job.appointment_date, time: job.appointment_time,
+    speech: `Cancelled ${(job.customer_name || '').split(' ')[0]}'s appointment.`,
+  };
+}
+
 function actGetServices(config) {
   const catalog = config.services
     .filter(s => s.category !== 'membership')
@@ -464,6 +694,14 @@ Deno.serve(async (req) => {
         result = await actSendReviewRequest(base44, data, businessId); outcome = result.success ? 'other' : 'error'; break;
       case 'confirm_appointment':
         result = await actConfirmAppointment(base44, data, config, businessId); outcome = result.success ? 'appointment_booked' : 'error'; break;
+      case 'lookup_client':
+        result = await actLookupClient(base44, data, businessId); outcome = 'info_provided'; break;
+      case 'message_client':
+        result = await actMessageClient(base44, data, businessId); outcome = result.success ? 'other' : 'error'; break;
+      case 'reschedule_client':
+        result = await actRescheduleClient(base44, data, config, businessId); outcome = result.success ? 'appointment_booked' : 'error'; break;
+      case 'cancel_client':
+        result = await actCancelClient(base44, data, businessId); outcome = result.success ? 'other' : 'error'; break;
       case 'check_availability': {
         const r = await base44.asServiceRole.functions.invoke('scheduler', { action: 'check_availability', business_id: businessId, date: data.date, service: data.service, vehicle_type: data.vehicleType });
         result = r?.data ?? r; outcome = 'info_provided'; break;

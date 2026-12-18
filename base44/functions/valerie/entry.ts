@@ -183,26 +183,98 @@ const TEAM_TOOLS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'message_client',
+      description: 'Send a text message to a client on the team\'s behalf. Use for anything they want to tell a client.',
+      parameters: {
+        type: 'object',
+        properties: {
+          customer: { type: 'string', description: 'The client name or phone number exactly as the team said it.' },
+          message: { type: 'string', description: 'The message to send, written as the team would say it to the client. Short, warm, first name, no markdown.' },
+        },
+        required: ['customer', 'message'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'reschedule_client',
+      description: "Move a client's upcoming appointment to a new day and time, then text them the change.",
+      parameters: {
+        type: 'object',
+        properties: {
+          customer: { type: 'string', description: 'The client name or phone number exactly as the team said it.' },
+          new_date: { type: 'string', description: 'New date as YYYY-MM-DD. Resolve words like "Tuesday" or "tomorrow" yourself.' },
+          new_time: { type: 'string', description: 'New time in 24h HH:MM, e.g. "10:00" for 10am.' },
+          job_id: { type: 'string', description: 'Only when the team picked one of the candidates offered.' },
+        },
+        required: ['customer', 'new_date', 'new_time'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'cancel_client',
+      description: "Cancel a client's upcoming appointment.",
+      parameters: {
+        type: 'object',
+        properties: {
+          customer: { type: 'string', description: 'The client name or phone number exactly as the team said it.' },
+          job_id: { type: 'string', description: 'Only when the team picked one of the candidates offered.' },
+        },
+        required: ['customer'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'lookup_client',
+      description: "Look up a client's details: phone, vehicles, upcoming appointment, last job, lifetime revenue, notes.",
+      parameters: {
+        type: 'object',
+        properties: {
+          customer: { type: 'string', description: 'The client name or phone number exactly as the team said it.' },
+        },
+        required: ['customer'],
+      },
+    },
+  },
 ];
 
 function buildTeamPrompt(cfg) {
   const c = cfg.concierge || {};
   const name = c.name || 'Valerie';
+  const tz = cfg.timezone || 'America/New_York';
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date());
   return [
     'You are ' + name + ', the assistant for the ' + cfg.business_name + ' team. You are texting with the owner and Shane — staff, not customers.',
     'FORMAT: This is SMS. Plain text only, no markdown, no lists. One or two short sentences.',
     '',
+    'You are the middleman between them and the clients: whatever they need done for a client, you do it and tell them it is done.',
+    '',
     'WHAT YOU DO:',
-    '- When they say a job is finished ("done", "wrapped up", "finished the Hendersons"), call send_review_request with the customer name or phone they mention.',
-    '- When they say an appointment is confirmed ("confirm the Hendersons", "lock in Marcus for Friday at 10"), call confirm_appointment with the customer name or phone they mention. That texts the customer their confirmation and marks it confirmed on the calendar.',
+    '- Job finished ("done", "wrapped up", "finished the Hendersons") → send_review_request with the client name or phone they mention.',
+    '- Appointment confirmed ("confirm the Hendersons", "lock in Marcus for Friday at 10") → confirm_appointment. That texts the client their confirmation and marks it confirmed on the calendar.',
+    '- Anything they want to tell a client ("text Marcus we are running 20 minutes late", "let the Lees know the car is ready") → message_client with the client and the message. Write the message the way the team would say it to that client: first name, one or two sentences, warm and plain.',
+    '- Moving an appointment ("push the Hendersons to Tuesday at 10") → reschedule_client with the client, new_date as YYYY-MM-DD and new_time as 24h. Work out the real date from today (' + today + ' in ' + tz + ').',
+    '- Cancelling ("cancel the Nguyens") → cancel_client with the client.',
+    '- Questions about a client ("what is Marcus number", "when is the Hendersons appointment", "how much have the Lees spent") → lookup_client, then answer in one or two sentences using only what it returns.',
     '- If a tool returns candidates, list them in one line and ask which one.',
-    '- If a tool says it sent the message, confirm back with the customer name and, for a confirmation, the day and time. If it reports an error, say what it was in plain words.',
-    '- If they give no customer at all, ask who the job was for.',
-    '- Never quote prices, book appointments, or answer as if they were a customer.',
+    '- If a tool says it worked, confirm back with the client name and the day and time where it applies. If it reports an error, say what it was in plain words.',
+    '- If they name no client at all, ask who it is for. Never invent a client detail, time, or price.',
+    '- Never quote prices, book a new appointment, or answer as if they were a customer.',
     '',
     'BUSINESS INFO:',
     '- Phone: ' + (cfg.business_phone || 'n/a'),
-    '- Timezone: ' + (cfg.timezone || 'America/New_York'),
+    '- Timezone: ' + tz,
+    '- Today: ' + today,
   ].join('\n');
 }
 
