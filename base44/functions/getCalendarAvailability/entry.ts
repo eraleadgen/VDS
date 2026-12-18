@@ -1,6 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.39';
 import { resolveBusinessIdFromHost } from '../../shared/tenantContext.ts';
-import { isRainBlocked, rainOutlook, RAIN_THRESHOLD_PCT } from '../../shared/weatherGuard.ts';
+import { isRainBlocked, isRainyDay, rainOutlook } from '../../shared/weatherGuard.ts';
 
 // Public availability endpoint for the booking calendar.
 // GoHighLevel has been fully removed — availability is now resolved by the ERA Core
@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
     if (action === 'rain_outlook') {
       const days = await rainOutlook(tz);
       const blockedDates = Object.entries(days)
-        .filter(([, chance]) => typeof chance === 'number' && chance >= RAIN_THRESHOLD_PCT)
+        .filter(([, day]) => isRainyDay(day))
         .map(([d]) => d);
       return Response.json({ blockedDates });
     }

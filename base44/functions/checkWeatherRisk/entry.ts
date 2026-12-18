@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.39';
-import { rainOutlook, RAIN_THRESHOLD_PCT } from '../../shared/weatherGuard.ts';
+import { rainOutlook, isRainyDay } from '../../shared/weatherGuard.ts';
 
 // Daily rain risk check (called by the "Rain Risk Check" workflow).
 // Flags booked jobs whose date the forecast says will rain and emails the team once per
@@ -33,12 +33,12 @@ export default async function (req) {
     for (const job of jobs || []) {
       if (!SCHEDULED_STATUSES.includes(job.status)) continue;
       const date = (job.appointment_date || '').slice(0, 10);
-      const chance = forecast[date];
-      if (typeof chance !== 'number') continue; // outside the forecast window — never flagged
-      const rainy = chance >= RAIN_THRESHOLD_PCT;
+      const day = forecast[date];
+      if (!day) continue; // outside the forecast window — never flagged
+      const rainy = isRainyDay(day);
       if (rainy && !job.weather_risk) {
         updates.push({ id: job.id, weather_risk: true });
-        atRisk.push({ ...job, chance });
+        atRisk.push({ ...job, chance: day.prob, amount: day.sum });
       } else if (!rainy && job.weather_risk) {
         updates.push({ id: job.id, weather_risk: false });
       }
@@ -56,7 +56,7 @@ export default async function (req) {
             to,
             from_name: cfg?.business_name || 'VDS Mobile',
             subject: `Rain risk on ${atRisk.length} appointment${atRisk.length === 1 ? '' : 's'}`,
-            body: `The forecast shows a ${RAIN_THRESHOLD_PCT}% or higher chance of rain on these booked appointments:\n\n${lines.join('\n')}\n\nReschedule them or confirm with the customer.`,
+            body: `The forecast shows rain on these booked appointments:\n\n${lines.join('\n')}\n\nReschedule them or confirm with the customer.`,
           });
         } catch (e) { console.error('rain alert email failed:', e.message); }
       } else {
