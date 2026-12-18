@@ -259,6 +259,24 @@ async function actSpecialistFollowup(base44, data, businessId) {
 // Only reachable from the team's own phones (valerie decides that before exposing the tool).
 const STOP_WORDS = new Set(['the', 'for', 'job', 'done', 'finished', 'wrapped', 'detail', 'just', 'and', 'with', 'was', 'are', 'our', 'this', 'that', 'them', 'his', 'her', 'today', 'yesterday', 'send', 'review', 'request']);
 
+// Confirming is said as "confirm the Hendersons tomorrow at 10" — the action and day words
+// must not be mistaken for the customer's name.
+const CONFIRM_STOP_WORDS = new Set([...STOP_WORDS, 'confirm', 'confirmed', 'confirmation', 'appointment', 'appt', 'booking', 'book', 'booked', 'text', 'customer', 'client', 'him', 'tomorrow', 'morning', 'afternoon', 'evening', 'noon', 'lock', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'am', 'pm']);
+
+// Match jobs against what the team typed — customer name tokens, or the phone digits.
+function matchJobsByText(jobs, q, stopWords) {
+  const qDigits = q.replace(/\D/g, '');
+  const tokens = q.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !stopWords.has(w));
+  return jobs.filter(j => {
+    const name = (j.customer_name || '').toLowerCase();
+    if (tokens.length && tokens.some(t => name.includes(t))) return true;
+    const phone = (j.customer_phone || '').replace(/\D/g, '');
+    if (qDigits.length >= 7 && phone) return phone.slice(-10) === qDigits.slice(-10);
+    if (qDigits.length >= 4 && phone) return phone.slice(-10).includes(qDigits.slice(-4));
+    return false;
+  });
+}
+
 async function actSendReviewRequest(base44, data, businessId) {
   const jobs = await base44.asServiceRole.entities.Job
     .filter({ business_id: businessId }, '-appointment_date', 100)
@@ -274,17 +292,7 @@ async function actSendReviewRequest(base44, data, businessId) {
   } else {
     const q = String(data.customer || '').trim();
     if (!q) return { error: 'Which customer was that job for?' };
-    const qDigits = q.replace(/\D/g, '');
-    const tokens = q.toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !STOP_WORDS.has(w));
-
-    const matches = open.filter(j => {
-      const name = (j.customer_name || '').toLowerCase();
-      if (tokens.length && tokens.some(t => name.includes(t))) return true;
-      const phone = (j.customer_phone || '').replace(/\D/g, '');
-      if (qDigits.length >= 7 && phone) return phone.slice(-10) === qDigits.slice(-10);
-      if (qDigits.length >= 4 && phone) return phone.slice(-10).includes(qDigits.slice(-4));
-      return false;
-    });
+    const matches = matchJobsByText(open, q, STOP_WORDS);
 
     if (!matches.length) return { error: `I don't have a finished job matching "${q}".` };
     if (matches.length > 1) {
@@ -305,6 +313,97 @@ async function actSendReviewRequest(base44, data, businessId) {
   const res = r?.data ?? r;
   if (!res || res.error) return { error: res?.error || 'The review request could not be sent.' };
   return { success: true, customer: job.customer_name, channel: res.channel || null };
+}
+
+// ── Team flow: "confirm the Hendersons for Friday" → the customer gets their confirmation ──
+function formatDayLabel(dateStr, timezone) {
+  const s = String(dateStr || '').trim();
+  const [y, m, d] = s.split('-').map(Number);
+  if (!y || !m || !d) return s;
+  // Midday UTC keeps the calendar day intact in every US timezone.
+  const dt = new Date(Date.UTC(y, m - 1, d, 15, 0, 0));
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric', timeZone: timezone || 'America/New_York',
+  }).format(dt);
+}
+
+function formatTimeLabel(t) {
+  const s = String(t || '').trim();
+  const m = s.match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return s;
+  let h = Number(m[1]);
+  const suffix = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${h}:${m[2]} ${suffix}`;
+}
+
+async function actConfirmAppointment(base44, data, config, businessId) {
+  const jobs = await base44.asServiceRole.entities.Job
+    .filter({ business_id: businessId }, '-appointment_date', 100)
+    .catch(() => []);
+  const today = new Date().toISOString().split('T')[0];
+  const upcoming = (jobs || []).filter(j =>
+    j.appointment_date && j.appointment_date >= today &&
+    !['cancelled', 'completed', 'review_requested'].includes(j.status)
+  );
+
+  let job = null;
+  if (data.job_id) {
+    job = upcoming.find(j => j.id === data.job_id) || null;
+    if (!job) return { error: 'I could not find that appointment on the calendar.' };
+  } else {
+    const q = String(data.customer || '').trim();
+    if (!q) return { error: 'Which appointment should I confirm?' };
+    const matches = matchJobsByText(upcoming, q, CONFIRM_STOP_WORDS);
+    if (!matches.length) return { error: `I don't have an upcoming appointment matching "${q}".` };
+    if (matches.length > 1) {
+      return {
+        error: 'More than one appointment matches — which one?',
+        candidates: matches.slice(0, 5).map(j => ({
+          job_id: j.id, customer: j.customer_name, date: j.appointment_date,
+          time: j.appointment_time, service: j.service_label,
+        })),
+      };
+    }
+    job = matches[0];
+  }
+
+  const firstName = (job.customer_name || 'there').split(' ')[0];
+  const when = [formatDayLabel(job.appointment_date, config.cfg.timezone), formatTimeLabel(job.appointment_time)]
+    .filter(Boolean).join(' at ');
+  const vehicle = job.vehicle_info ? ` for your ${job.vehicle_info}` : '';
+  const price = job.final_price != null ? ` The price is $${job.final_price}.` : '';
+  const smsText = `Hi ${firstName}! Your ${job.service_label || 'detail'}${vehicle} is confirmed for ${when}.${price} We'll text you when your specialist is on the way. Reply here with any questions. — ${(config.cfg.concierge && config.cfg.concierge.name) || 'Valerie'}`;
+
+  let delivery = { sent: false, channel: 'suppressed' };
+  try {
+    const r = await base44.asServiceRole.functions.invoke('sendMessage', {
+      customer_phone: job.customer_phone, message_type: 'booking_confirmation', content: smsText,
+      customer_name: job.customer_name, business_id: businessId, scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
+    });
+    delivery = r?.data || r || delivery;
+  } catch (e) { console.error('confirm delivery error:', e.message); }
+
+  if (!delivery?.sent) {
+    const why = delivery?.reason || delivery?.error || 'it was blocked';
+    return { error: `I couldn't text ${firstName} the confirmation (${why}). The appointment is still on the calendar — give them a call.` };
+  }
+
+  await base44.asServiceRole.entities.Job.update(job.id, { status: 'appointment_confirmed' }).catch(() => {});
+
+  // Keep the scheduling mirror in step.
+  try {
+    const appts = await base44.asServiceRole.entities.Appointment.filter({ business_id: businessId, job_id: job.id }).catch(() => []);
+    for (const a of appts || []) {
+      if (a.status !== 'confirmed') await base44.asServiceRole.entities.Appointment.update(a.id, { status: 'confirmed' });
+    }
+  } catch (e) { console.error('appointment mirror update failed:', e.message); }
+
+  return {
+    success: true, customer: job.customer_name, date: job.appointment_date,
+    time: job.appointment_time, channel: delivery.channel || null,
+    speech: `Confirmed ${firstName} for ${when} — the text is out.`,
+  };
 }
 
 function actGetServices(config) {
@@ -363,6 +462,8 @@ Deno.serve(async (req) => {
         result = await actSpecialistFollowup(base44, data, businessId); outcome = 'other'; break;
       case 'send_review_request':
         result = await actSendReviewRequest(base44, data, businessId); outcome = result.success ? 'other' : 'error'; break;
+      case 'confirm_appointment':
+        result = await actConfirmAppointment(base44, data, config, businessId); outcome = result.success ? 'appointment_booked' : 'error'; break;
       case 'check_availability': {
         const r = await base44.asServiceRole.functions.invoke('scheduler', { action: 'check_availability', business_id: businessId, date: data.date, service: data.service, vehicle_type: data.vehicleType });
         result = r?.data ?? r; outcome = 'info_provided'; break;

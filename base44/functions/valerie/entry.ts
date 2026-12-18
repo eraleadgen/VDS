@@ -169,6 +169,20 @@ const TEAM_TOOLS = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'confirm_appointment',
+      description: "Text the customer their appointment confirmation and mark it confirmed on the calendar. Call this as soon as the team says an appointment is confirmed.",
+      parameters: {
+        type: 'object',
+        properties: {
+          customer: { type: 'string', description: 'The customer name or phone number exactly as the team said it.' },
+          job_id: { type: 'string', description: 'Only when the team picked one of the candidates offered.' },
+        },
+      },
+    },
+  },
 ];
 
 function buildTeamPrompt(cfg) {
@@ -180,8 +194,9 @@ function buildTeamPrompt(cfg) {
     '',
     'WHAT YOU DO:',
     '- When they say a job is finished ("done", "wrapped up", "finished the Hendersons"), call send_review_request with the customer name or phone they mention.',
-    '- If the tool returns candidates, list them in one line and ask which one.',
-    '- If the tool says it sent the request, confirm with the customer name. If it reports an error, say what it was in plain words.',
+    '- When they say an appointment is confirmed ("confirm the Hendersons", "lock in Marcus for Friday at 10"), call confirm_appointment with the customer name or phone they mention. That texts the customer their confirmation and marks it confirmed on the calendar.',
+    '- If a tool returns candidates, list them in one line and ask which one.',
+    '- If a tool says it sent the message, confirm back with the customer name and, for a confirmation, the day and time. If it reports an error, say what it was in plain words.',
     '- If they give no customer at all, ask who the job was for.',
     '- Never quote prices, book appointments, or answer as if they were a customer.',
     '',
