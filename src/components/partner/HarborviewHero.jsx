@@ -36,7 +36,7 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
             the logo would visibly change colour the moment the reveal finished. Visibility flips
             instantly under the veil, so the page simply appears as the intro dissolves. */}
         {/* The lockup hugs the very top edge so the lettering clears the car in the photograph. */}
-        <div className={`absolute inset-x-0 top-0 px-6 pt-1 sm:pt-2 ${animate ? '' : 'invisible'}`}>
+        <div className={`absolute inset-x-0 top-0 -mt-3 px-6 pt-0 sm:-mt-2 ${animate ? '' : 'invisible'}`}>
           {/* The lockup only slides in — never fades, for the same reason. */}
           <motion.div
             initial={{ y: -10 }}
