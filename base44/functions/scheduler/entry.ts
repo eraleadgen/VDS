@@ -595,6 +595,94 @@ async function requestReview(base44, data, cfg, job) {
   return { success: true, channel: sentSms ? 'sms' : 'email' };
 }
 
+// The team tells Valerie a job is finished. This is the single "job done" path: it tells the
+// client their vehicle is complete and ready, marks the job complete, and emails the team that
+// it went out. The review request rides along only when this client has never been asked — a
+// client who already had one still hears their vehicle is done, they are just not asked twice.
+async function completeJob(base44, data, cfg, job) {
+  if (job.status === 'cancelled') return { error: 'That job is cancelled.' };
+
+  const contact = await loadBusinessContact(base44, cfg.business_id);
+  const first = (job.customer_name || '').split(' ')[0] || 'there';
+
+  let reviewChannel = null;
+  let clientNotified = false;
+  if (!job.review_requested && !job.review_submitted) {
+    // The review message already says the vehicle is complete and ready, so it serves as the
+    // client's completion notice and sets the once-per-client flags.
+    const r = await requestReview(base44, data, cfg, job);
+    if (r && r.success) { reviewChannel = r.channel || 'sent'; clientNotified = true; }
+    else if (r && r.error) console.log('review request skipped:', r.error);
+  }
+
+  // Already asked, or no review channel enabled — the client still hears the job is done.
+  if (!clientNotified) {
+    const text = `Hi ${first}, your vehicle is completed and ready. Thank you for choosing ${contact.businessName}!`;
+    if (job.customer_phone && job.sms_consent !== false) {
+      try {
+        await sendTwilioSms(base44, job.customer_phone, text, job.customer_name, 'job_complete');
+        clientNotified = true;
+      } catch (e) { console.error('completion sms failed:', e.message); }
+    }
+    if (!clientNotified && job.customer_email) {
+      try {
+        await base44.asServiceRole.integrations.Core.SendEmail({
+          to: job.customer_email,
+          subject: `Your ${contact.businessName} detail is complete`,
+          body: `<div style="font-family:Helvetica,Arial,sans-serif;color:#0F172A;"><p style="margin:0 0 14px 0;font-size:16px;line-height:26px;">${text}</p><p style="margin:0;font-size:15px;line-height:24px;">&mdash; The ${contact.businessName} Team</p></div>`,
+          from_name: contact.businessName,
+        });
+        clientNotified = true;
+      } catch (e) { console.error('completion email failed:', e.message); }
+    }
+  }
+
+  await base44.asServiceRole.entities.Job.update(job.id, {
+    status: 'completed',
+    job_status: 'completed',
+  }).catch(e => console.error('job completion update failed:', e.message));
+
+  // The team hears back what went out, in the inbox the business actually reads.
+  const teamEmail = cfg.business_email || Deno.env.get('ERA_NOTIFICATION_EMAIL');
+  if (teamEmail) {
+    const rows = [
+      ['Client', job.customer_name || '—'],
+      ['Phone', job.customer_phone || '—'],
+      ['Service', job.service_label || job.service_package || '—'],
+      ['Vehicle', job.vehicle_info || '—'],
+      ['Appointment', [job.appointment_date, job.appointment_time].filter(Boolean).join(' at ') || '—'],
+      ['Client notified', clientNotified ? 'Yes' : 'No — no reachable channel'],
+      ['Review request', reviewChannel
+        ? `Sent by ${reviewChannel}`
+        : (job.review_requested || job.review_submitted ? 'Not sent — this client was already asked once' : 'Not sent')],
+    ].map(([k, v]) => `<tr><td style="padding:7px 14px 7px 0;font-family:'Space Mono',monospace;font-size:11px;letter-spacing:0.5px;color:#64748B;text-transform:uppercase;vertical-align:top;">${k}</td><td style="padding:7px 0;font-size:14px;color:#0F172A;">${v}</td></tr>`).join('');
+    try {
+      await base44.asServiceRole.integrations.Core.SendEmail({
+        to: teamEmail,
+        subject: `Job complete — ${job.customer_name || 'Client'} (${job.service_label || job.service_package || 'detail'})`,
+        body: `<div style="font-family:Helvetica,Arial,sans-serif;max-width:560px;">
+          <div style="background:#0A0B0D;padding:20px 24px;border-bottom:3px solid #D4AF37;">
+            <p style="margin:0;font-family:'Fraunces',Georgia,serif;font-size:20px;color:#F5F5F4;">Job complete</p>
+            <p style="margin:6px 0 0 0;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:1.5px;color:#D4AF37;text-transform:uppercase;">${contact.businessName}</p>
+          </div>
+          <table style="width:100%;border-collapse:collapse;padding:8px 24px;">${rows}</table>
+          <p style="margin:0;padding:16px 24px 24px 24px;font-size:13px;line-height:21px;color:#64748B;">Sent automatically when the job was marked complete.</p>
+        </div>`,
+        from_name: contact.businessName,
+      });
+    } catch (e) { console.error('team completion email failed:', e.message); }
+  } else {
+    console.error('job complete: no business_email or ERA_NOTIFICATION_EMAIL set');
+  }
+
+  return {
+    success: true,
+    customer: job.customer_name,
+    client_notified: clientNotified,
+    review_request: reviewChannel,
+  };
+}
+
 // ── Phase 6: Auto-create an Invoice when a job reaches 'invoice_complete' ──
 // Idempotent: skips if an invoice already exists for the job. Skips if no price is set
 // (the admin must set a final_price on the job first).
@@ -911,6 +999,22 @@ Deno.serve(async (req) => {
         return Response.json({ error: 'Job not found.' }, { status: 404 });
       }
       return Response.json(await requestReview(base44, body, cfg, job));
+    }
+
+    // ── Internal "job done" (SCHEDULER_TOKEN) ──
+    // The team texts Valerie that a job is finished; she tells the client and the team on
+    // their behalf. No logged-in user on an inbound SMS, so this path is trusted by token.
+    if (action === 'internal_complete_job') {
+      const schedulerToken = Deno.env.get('SCHEDULER_TOKEN');
+      if (!schedulerToken || body.scheduler_token !== schedulerToken) {
+        return Response.json({ error: 'Unauthorized.' }, { status: 401 });
+      }
+      const job = body.job_id ? await base44.asServiceRole.entities.Job.get(body.job_id) : null;
+      if (!job) return Response.json({ error: 'Job not found.' }, { status: 404 });
+      if (job.business_id && job.business_id !== cfg.business_id) {
+        return Response.json({ error: 'Job not found.' }, { status: 404 });
+      }
+      return Response.json(await completeJob(base44, body, cfg, job));
     }
 
     // ── Job-scoped actions (Phase 7+8: specialist portal operates on the Job entity) ──

@@ -158,8 +158,8 @@ const TEAM_TOOLS = [
   {
     type: 'function',
     function: {
-      name: 'send_review_request',
-      description: 'Send the post-detail review request to the customer whose job the team just finished. Call this as soon as they say a job is done.',
+      name: 'job_completed',
+      description: "The team says a job is finished. Call this as soon as they say a job is done: it texts the customer that their vehicle is complete and ready (carrying a review request only if that client has never had one), marks the job complete, and emails the team that it went out.",
       parameters: {
         type: 'object',
         properties: {
@@ -202,16 +202,14 @@ const TEAM_TOOLS = [
     type: 'function',
     function: {
       name: 'reschedule_client',
-      description: "Move a client's upcoming appointment to a new day and time, then text them the change.",
+      description: "The team wants a client's appointment moved. This cancels their appointment — freeing the slot — and texts them that it is canceled with the link to pick a new time themselves. No new day or time is needed.",
       parameters: {
         type: 'object',
         properties: {
           customer: { type: 'string', description: 'The client name or phone number exactly as the team said it.' },
-          new_date: { type: 'string', description: 'New date as YYYY-MM-DD. Resolve words like "Tuesday" or "tomorrow" yourself.' },
-          new_time: { type: 'string', description: 'New time in 24h HH:MM, e.g. "10:00" for 10am.' },
           job_id: { type: 'string', description: 'Only when the team picked one of the candidates offered.' },
         },
-        required: ['customer', 'new_date', 'new_time'],
+        required: ['customer'],
       },
     },
   },
@@ -260,10 +258,10 @@ function buildTeamPrompt(cfg) {
     'You are the middleman between them and the clients: whatever they need done for a client, you do it and tell them it is done.',
     '',
     'WHAT YOU DO:',
-    '- Job finished ("done", "wrapped up", "finished the Hendersons") → send_review_request with the client name or phone they mention.',
+    '- Job finished ("done", "wrapped up", "finished the Hendersons") → job_completed with the client name or phone they mention. That texts the client their vehicle is complete and ready, emails the team that the job is done, and includes a review request only when that client has never had one.',
     '- Appointment confirmed ("confirm the Hendersons", "lock in Marcus for Friday at 10") → confirm_appointment. That texts the client their confirmation and marks it confirmed on the calendar.',
     '- Anything they want to tell a client ("text Marcus we are running 20 minutes late", "let the Lees know the car is ready") → message_client with the client and the message. Write the message the way the team would say it to that client: first name, one or two sentences, warm and plain.',
-    '- Moving an appointment ("push the Hendersons to Tuesday at 10") → reschedule_client with the client, new_date as YYYY-MM-DD and new_time as 24h. Work out the real date from today (' + today + ' in ' + tz + ').',
+    '- Moving an appointment ("push the Hendersons to Tuesday at 10", "we need to reschedule the Lees") → reschedule_client with the client. That cancels their appointment and texts them that it is canceled with the link to pick a new time themselves, so do not offer or confirm a new time for them.',
     '- Cancelling ("cancel the Nguyens") → cancel_client with the client.',
     '- Questions about a client ("what is Marcus number", "when is the Hendersons appointment", "how much have the Lees spent") → lookup_client, then answer in one or two sentences using only what it returns.',
     '- If a tool returns candidates, list them in one line and ask which one.',

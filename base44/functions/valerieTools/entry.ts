@@ -11,7 +11,7 @@
 // always match the website's custom pricing engine UI.
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.39';
-import { parseTimeTo24h, zonedToUtc } from '../../shared/timezone.ts';
+import { loadBusinessContact } from '../../shared/businessContact.ts';
 
 function normalizePhone(p) { return p ? p.replace(/[^\d+]/g, '') : ''; }
 function toE164(phone) {
@@ -278,24 +278,24 @@ function matchJobsByText(jobs, q, stopWords) {
   });
 }
 
-async function actSendReviewRequest(base44, data, businessId) {
+// "We just finished the Hendersons" → the client hears their vehicle is done, the team hears
+// back, and a review request goes only if this client has never had one.
+async function actCompleteJob(base44, data, businessId) {
   const jobs = await base44.asServiceRole.entities.Job
     .filter({ business_id: businessId }, '-appointment_date', 100)
     .catch(() => []);
-  const open = (jobs || []).filter(j =>
-    j.status !== 'cancelled' && !j.review_requested && !j.review_submitted
-  );
+  const open = (jobs || []).filter(j => j.status !== 'cancelled');
 
   let job = null;
   if (data.job_id) {
     job = open.find(j => j.id === data.job_id) || null;
-    if (!job) return { error: 'That job already has a review request, or it is cancelled.' };
+    if (!job) return { error: "That job is cancelled, or I can't find it." };
   } else {
     const q = String(data.customer || '').trim();
     if (!q) return { error: 'Which customer was that job for?' };
     const matches = matchJobsByText(open, q, STOP_WORDS);
 
-    if (!matches.length) return { error: `I don't have a finished job matching "${q}".` };
+    if (!matches.length) return { error: `I don't have a job matching "${q}".` };
     if (matches.length > 1) {
       return {
         error: 'More than one job matches — which one?',
@@ -308,12 +308,19 @@ async function actSendReviewRequest(base44, data, businessId) {
   }
 
   const r = await base44.asServiceRole.functions.invoke('scheduler', {
-    action: 'internal_request_review', business_id: businessId, job_id: job.id,
+    action: 'internal_complete_job', business_id: businessId, job_id: job.id,
     scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
   });
   const res = r?.data ?? r;
-  if (!res || res.error) return { error: res?.error || 'The review request could not be sent.' };
-  return { success: true, customer: job.customer_name, channel: res.channel || null };
+  if (!res || res.error) return { error: res?.error || 'The completion notice could not be sent.' };
+
+  const firstName = (job.customer_name || 'there').split(' ')[0];
+  const speech = `Marked ${firstName}'s job complete, ${res.client_notified ? 'texted them their vehicle is ready' : "but couldn't reach them"}, and emailed you the details${res.review_request ? ' with the review request' : ' — no review request, they were already asked once'}.`;
+  return {
+    success: true, customer: job.customer_name,
+    client_notified: !!res.client_notified, review_request: res.review_request || null,
+    speech,
+  };
 }
 
 // ── Team flow: "confirm the Hendersons for Friday" → the customer gets their confirmation ──
@@ -568,45 +575,49 @@ async function actMessageClient(base44, data, businessId) {
   };
 }
 
-// "Push the Hendersons to Tuesday at 10"
+// "Push the Hendersons to Tuesday at 10" — the appointment is cancelled and the client is texted
+// the link to pick a new time themselves, so the old slot frees up right away instead of holding
+// a time the client never agreed to.
 async function actRescheduleClient(base44, data, config, businessId) {
   const found = await findUpcomingJob(base44, businessId, data.customer, data.job_id);
   if (!found.job) return found;
   const job = found.job;
 
-  const newDate = String(data.new_date || '').trim();
-  const t24 = parseTimeTo24h(String(data.new_time || ''));
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate) || !t24) {
-    return { error: 'I need the new day and time — for example "Tuesday at 10am".' };
-  }
-  const tz = config.cfg.timezone || 'America/New_York';
-  const startUtc = zonedToUtc(newDate, t24, tz);
-
   const appts = await base44.asServiceRole.entities.Appointment
     .filter({ business_id: businessId, job_id: job.id }).catch(() => []);
   const appt = (appts || [])[0];
+
   if (appt) {
     const r = await base44.asServiceRole.functions.invoke('scheduler', {
-      action: 'reschedule', business_id: businessId, appointment_id: appt.id,
-      new_startUtc: startUtc.toISOString(), new_date: newDate,
+      action: 'cancel', business_id: businessId, appointment_id: appt.id,
       scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
     });
     const res = r?.data ?? r;
     if (res && res.error) return { error: res.error };
+  } else {
+    await base44.asServiceRole.entities.Job.update(job.id, { status: 'cancelled' }).catch(() => {});
   }
 
-  await base44.asServiceRole.entities.Job.update(job.id, {
-    appointment_date: newDate, appointment_time: t24, status: 'rescheduled',
-  }).catch(() => {});
+  // Where they rebook: a partner-referred client goes back through their partner's page
+  // (harborview keeps its own landing page), everyone else to the standard booking link.
+  const contact = await loadBusinessContact(base44, businessId);
+  let link = contact.bookingUrl;
+  if (job.customer_id) {
+    const cust = await base44.asServiceRole.entities.Customer.get(job.customer_id).catch(() => null);
+    if (cust && cust.referred_by_partner_id) {
+      const partner = await base44.asServiceRole.entities.Partner.get(cust.referred_by_partner_id).catch(() => null);
+      const code = String((partner && partner.referral_code) || '').toLowerCase();
+      if (code) link = `${contact.website}/${code}`;
+    }
+  }
 
   const firstName = (job.customer_name || 'there').split(' ')[0];
-  const when = `${formatDayLabel(newDate, tz)} at ${formatTimeLabel(t24)}`;
   let delivery = { sent: false };
   if (job.customer_phone) {
     const r2 = await base44.asServiceRole.functions.invoke('sendMessage', {
       customer_phone: job.customer_phone, customer_id: job.customer_id || undefined,
       message_type: 'valerie_reply',
-      content: `Hi ${firstName}, your ${job.service_label || 'detail'} has moved to ${when}. Reply here if that does not work for you.`,
+      content: `Hi ${firstName}, we need to reschedule your ${job.service_label || 'detail'}. Your appointment has been canceled — please pick a new time here: ${link}`,
       customer_name: job.customer_name, business_id: businessId,
       scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
     }).catch(() => null);
@@ -614,9 +625,9 @@ async function actRescheduleClient(base44, data, config, businessId) {
   }
 
   return {
-    success: true, customer: job.customer_name, date: newDate, time: t24,
+    success: true, customer: job.customer_name, rebook_link: link,
     notified: !!delivery?.sent, channel: delivery?.channel || null,
-    speech: `Moved ${firstName} to ${when}${delivery?.sent ? ' and texted them' : ''}.`,
+    speech: `Canceled ${firstName}'s appointment and ${delivery?.sent ? 'texted them the link to rebook' : "couldn't reach them by text"}.`,
   };
 }
 
@@ -702,8 +713,8 @@ Deno.serve(async (req) => {
         result = await actCheckGoldStatus(base44, data, businessId); outcome = 'info_provided'; break;
       case 'specialist_followup':
         result = await actSpecialistFollowup(base44, data, businessId); outcome = 'other'; break;
-      case 'send_review_request':
-        result = await actSendReviewRequest(base44, data, businessId); outcome = result.success ? 'other' : 'error'; break;
+      case 'job_completed':
+        result = await actCompleteJob(base44, data, businessId); outcome = result.success ? 'other' : 'error'; break;
       case 'confirm_appointment':
         result = await actConfirmAppointment(base44, data, config, businessId); outcome = result.success ? 'appointment_booked' : 'error'; break;
       case 'lookup_client':
