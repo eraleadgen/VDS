@@ -29,11 +29,10 @@ export default function HarborviewHero({ heroImage, logoUrl, businessName, anima
       <div className="relative mx-auto flex w-full max-w-6xl flex-col justify-between px-6 py-7 text-center sm:px-8 sm:py-10 sm:text-left">
         <motion.div
           {...enter(0.1, -10)}
-          className="flex items-center justify-center gap-3 sm:justify-start"
+          className="flex flex-col items-center gap-2"
         >
-          <img src={logoUrl} alt={businessName} className="h-7 w-auto" />
-          <span className="h-3.5 w-px bg-vapor/25" />
-          <p className="font-mono-tech text-[9px] uppercase tracking-[0.18em] text-gold">
+          <img src={logoUrl} alt={businessName} className="h-11 w-auto sm:h-14" />
+          <p className="font-mono-tech text-[9px] uppercase tracking-[0.3em] text-gold sm:text-[10px]">
             Harborview Private
           </p>
         </motion.div>

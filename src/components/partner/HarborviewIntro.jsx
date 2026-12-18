@@ -27,12 +27,23 @@ export default function HarborviewIntro({ onDone }) {
   return (
     <motion.div
       aria-hidden
-      className="fixed inset-0 z-[110] flex flex-col items-center justify-center bg-hv-deep"
+      className="fixed inset-0 z-[110] flex flex-col items-center justify-center overflow-hidden backdrop-blur-[3px]"
       initial={{ y: 0 }}
       animate={{ y: exiting ? '-100%' : 0 }}
       transition={{ duration: EXIT_S, ease: [0.76, 0, 0.24, 1] }}
     >
-      <svg viewBox="0 0 320 170" className="w-[180px] sm:w-[230px]" fill="none">
+      {/* A translucent veil rather than a flat wall: the hero photograph stays faintly behind
+          the monogram, lit by a soft teal glow and grounded by a deeper band at the bottom. */}
+      <div className="absolute inset-0 bg-gradient-to-b from-hv-navy/45 via-hv-deep/70 to-hv-deep/95" />
+      <motion.div
+        className="absolute left-1/2 top-[40%] h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-hv-teal/25 blur-[90px]"
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 1.6, ease: 'easeOut' }}
+      />
+      <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-obsidian/85 to-transparent" />
+
+      <svg viewBox="0 0 320 170" className="relative w-[180px] sm:w-[230px]" fill="none">
         <text
           x="160"
           y="124"
@@ -51,13 +62,13 @@ export default function HarborviewIntro({ onDone }) {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.8, duration: 0.7, ease: 'easeOut' }}
-        className="mt-1 font-mono-tech text-[9px] uppercase tracking-[0.42em] text-hv-ivory/55"
+        className="relative mt-1 font-mono-tech text-[9px] uppercase tracking-[0.42em] text-hv-ivory/60"
       >
         Harborview Private
       </motion.p>
 
       <motion.span
-        className="mt-5 block h-px bg-hv-ivory/25"
+        className="relative mt-5 block h-px bg-hv-ivory/25"
         initial={{ width: 0 }}
         animate={{ width: 96 }}
         transition={{ delay: 0.95, duration: 0.8, ease: 'easeOut' }}
