@@ -279,10 +279,10 @@ function buildTeamPrompt(cfg) {
 // OpenAI call imported from shared/conciergeHelpers.ts
 
 // ── Tool execution (internally via valerieTools) ───────────────────────
-async function executeTool(base44, name, args) {
+async function executeTool(base44, name, args, businessId = 'vds') {
   try {
     const r = await base44.asServiceRole.functions.invoke('valerieTools', {
-      action: name, data: args, scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
+      action: name, data: args, business_id: businessId, scheduler_token: Deno.env.get('SCHEDULER_TOKEN'),
     });
     return r && r.data !== undefined ? r.data : r;
   } catch (e) {
@@ -529,7 +529,7 @@ Deno.serve(async (req) => {
         // or request-supplied `phone` argument. valerieTools validates ownership against
         // this value, so it must be the authenticated caller's real number.
         args.phone = e164;
-        const result = await executeTool(base44, name, args);
+        const result = await executeTool(base44, name, args, businessId);
         messages.push({ role: 'tool', tool_call_id: tc.id, content: JSON.stringify(result) });
       }
       msg = await callOpenAI(messages, tools);

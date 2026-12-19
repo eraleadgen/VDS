@@ -40,8 +40,11 @@ function serviceKey(service) {
   return 'full_detail';
 }
 
-async function loadConfig(base44) {
-  const configs = await base44.asServiceRole.entities.BusinessConfig.filter({ is_active: true });
+async function loadConfig(base44, businessId = 'vds') {
+  // Scoped to the caller's tenant. Reading "the first active config" picked whichever tenant
+  // happened to sort first, which left Valerie with another business's empty catalog and no
+  // customers at all.
+  const configs = await base44.asServiceRole.entities.BusinessConfig.filter({ business_id: businessId, is_active: true });
   const cfg = configs && configs[0];
   if (!cfg) return null;
   const bookingUrl = (cfg.website_links && cfg.website_links.booking_url) || 'https://vdsmobile.com/book';
@@ -107,11 +110,18 @@ async function actLookupCustomer(base44, data, businessId) {
   const [vehicles, subs, appts] = await Promise.all([
     findCustomerVehicles(base44, customer, businessId),
     base44.asServiceRole.entities.VehicleSubscription.filter({ business_id: businessId, status: 'active' }).catch(() => []),
-    base44.asServiceRole.entities.Appointment.filter({ business_id: businessId, customer_phone: customer.phone }).catch(() => []),
+    // Appointments store the phone as digits (10 or E.164 depending on the booking path), so an
+    // exact E.164 match silently returned no history — Valerie could never tell a returning
+    // client about their last visit. Match on the last 10 digits instead.
+    base44.asServiceRole.entities.Appointment.filter({ business_id: businessId }).catch(() => []),
   ]);
   const vIds = vehicles.map(v => v.id);
   const goldSubs = (subs || []).filter(s => vIds.includes(s.vehicle_id));
-  const recent = (appts || []).filter(a => a.status === 'completed').sort((a, b) => new Date(b.preferred_date || 0) - new Date(a.preferred_date || 0));
+  const phoneKey = String(customer.phone || '').replace(/\D/g, '').slice(-10);
+  const mine = (appts || []).filter(a =>
+    phoneKey && String(a.customer_phone || '').replace(/\D/g, '').slice(-10) === phoneKey
+  );
+  const recent = mine.filter(a => a.status === 'completed').sort((a, b) => new Date(b.preferred_date || 0) - new Date(a.preferred_date || 0));
 
   return {
     success: true, found: true,
@@ -139,7 +149,11 @@ async function actCreateQuote(base44, data, config, businessId) {
   // otherwise fall back to a default classification for the pricing group.
   const classification = vehicleClassification || defaultClassification(pricingGroup);
   const svcKey = serviceKey(service);
-  const svc = config.services.find(s => s.key === svcKey);
+  // Coatings and paint correction are catalogued per tier (ceramic_coating_2yr, paint_correction_stage1…),
+  // so an exact key never matched and the quote failed. Fall back to the first service whose key
+  // starts with the mapped name.
+  const svc = config.services.find(s => s.key === svcKey)
+    || config.services.find(s => String(s.key).startsWith(svcKey));
   if (!svc) return { error: `Service '${service}' is not in the catalog.` };
 
   const tier = resolveTier(svc, classification, pricingGroup);
@@ -690,12 +704,11 @@ Deno.serve(async (req) => {
     const data = body.data || {};
     if (!action) return Response.json({ error: 'action is required.' }, { status: 400 });
 
-    const config = await loadConfig(base44);
+    // The tenant comes from the caller (valerie passes the business_id it resolved from the
+    // Twilio number), falling back to VDS. Never inferred from whichever config loads first.
+    const businessId = body.business_id || 'vds';
+    const config = await loadConfig(base44, businessId);
     if (!config) return Response.json({ error: 'Business configuration not found.' }, { status: 500 });
-
-    // Single-tenant stopgap: derive business_id from the active BusinessConfig.
-    // Phase 4: replace with origin/Twilio-number → BusinessConfig resolution.
-    const businessId = config.cfg.business_id || 'vds';
 
     let result = {};
     let outcome = 'other';
