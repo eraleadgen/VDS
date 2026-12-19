@@ -72,21 +72,7 @@ Deno.serve(async (req) => {
       if (!r.sent) console.error('Internal cancellation email failed:', r.error);
     } catch (e) { console.error('Internal cancellation email failed:', e.message); }
 
-    // Client email — hybrid delivery so guests (non-members) actually receive it.
-    if (view.customer_email) {
-      try {
-        const r = await sendCustomerEmail(base44, {
-          to: view.customer_email,
-          subject: `Your ${contact.businessName} Appointment Has Been Cancelled — ${view.date} at ${view.time}`,
-          html: buildCancelledEmail(view, contact),
-          fromName: contact.businessName,
-          businessId,
-        });
-        results.customer = r.sent;
-        if (!r.sent) console.error('Customer cancellation email failed:', r.error);
-      } catch (e) { console.error('Customer cancellation email failed:', e.message); }
-    }
-
+    // The client is texted, not emailed — email is for the team.
     if (appt.customer_phone && appt.sms_consent !== false) {
       const msg = `Hi ${firstName}, your ${contact.businessName} appointment for ${appt.preferred_date} at ${appt.preferred_time} has been cancelled. We're sorry we won't be servicing your vehicle as scheduled. To reschedule, text ${contact.phone} or visit ${contact.websiteDisplay}. — ${contact.businessName}`;
       results.customer_sms = await sendTwilioSms(base44, appt.customer_phone, msg, appt.customer_name, 'cancellation_confirmation');

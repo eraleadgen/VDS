@@ -68,23 +68,8 @@ Deno.serve(async (req) => {
       results.sms = await sendTwilioSms(base44, appt.customer_phone, msg, appt.customer_name, 'booking_confirmation');
     }
 
-    // 2. Customer email acknowledgement (Basic+) — hybrid delivery: registered recipients
-    //    go through the platform's SendEmail, guests through the external ESP (Resend).
-    if (emailAutomationsEnabled(cfg) && appt.customer_email) {
-      try {
-        const r = await sendCustomerEmail(base44, {
-          to: appt.customer_email,
-          subject: `Booking Received — ${contact.businessName} — ${appt.preferred_date} at ${appt.preferred_time}`,
-          html: buildBookingReceivedEmail(view, contact),
-          fromName: contact.businessName,
-          businessId,
-        });
-        results.email = r.sent;
-        if (!r.sent) console.error('Customer booking email failed:', r.error);
-      } catch (e) { console.error('Customer booking email failed:', e.message); }
-    }
-
-    // 3. Internal notification email — the business always hears about a new booking.
+    // 2. Internal notification email — the business always hears about a new booking.
+    //    Clients are texted, not emailed: email is for the team.
     try {
       const r = await sendCustomerEmail(base44, {
         to: contact.internalEmail,
