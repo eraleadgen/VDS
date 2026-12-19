@@ -13,7 +13,9 @@ import { isRainBlocked, isRainyDay, rainOutlook } from '../../shared/weatherGuar
 // `action: 'rain_outlook'` returns every rainy day in the forecast window at once, so a
 // calendar can block those days up front instead of offering them and refusing afterwards.
 
-const TIME_SLOTS = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM', '5:00 PM'];
+// A detail holds three hours, so 3:00 PM is the last start that still finishes by 6:00 PM.
+// Anything later can never be offered and would show as taken on an empty day.
+const TIME_SLOTS = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM', '3:00 PM'];
 
 // "09:00" (24h) → "9:00 AM"
 function toAmPm(hhmm) {

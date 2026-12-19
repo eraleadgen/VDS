@@ -10,7 +10,9 @@ import RainCloud from '@/components/shared/RainCloud';
 // Live scheduling for the Harborview form: the same Google Calendar availability the main
 // booking flow reads (business hours, specialist availability, existing events) plus the rain
 // guard — a day forecast at 50%+ chance of rain offers no times at all.
-const TIME_SLOTS = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM', '5:00 PM'];
+// A detail holds three hours, so 3:00 PM is the last start that still finishes by 6:00 PM.
+// Listing later times would show them as taken even on an empty day.
+const TIME_SLOTS = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM', '3:00 PM'];
 const WEEKDAY_KEY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const HORIZON_DAYS = 60;
 

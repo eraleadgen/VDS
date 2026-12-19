@@ -2,7 +2,9 @@ import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { format, subMonths, addMonths, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isBefore, isToday, isSameDay } from 'date-fns';
 import RainCloud from '@/components/shared/RainCloud';
 
-const TIME_SLOTS = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM', '3:00 PM', '4:00 PM', '5:00 PM'];
+// A detail holds three hours, so 3:00 PM is the last start that still finishes by 6:00 PM.
+// Listing later times would show them as taken even on an empty day.
+const TIME_SLOTS = ['9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM', '1:00 PM', '2:00 PM', '3:00 PM'];
 
 export default function BookingCalendar({ calendarDate, setCalendarDate, selectedDay, onDayClick, bookedSlots, loadingSlots, selectedTime, onSelectTime, today, isConsultation, rainDates = [] }) {
   const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
