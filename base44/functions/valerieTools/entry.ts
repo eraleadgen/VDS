@@ -292,6 +292,56 @@ function matchJobsByText(jobs, q, stopWords) {
   });
 }
 
+// The team answers a candidate list in words ("the Dec 27 at noon one") and the model can pass
+// that phrasing through as job_id instead of the id it was handed. Resolve it against the
+// appointment's own date and time so a valid choice is never rejected.
+function parseDateHint(hint, refYear) {
+  const h = String(hint || '');
+  const iso = h.match(/\d{4}-\d{2}-\d{2}/);
+  if (iso) return iso[0];
+  const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  const named = h.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})/i);
+  if (named) {
+    const m = months.indexOf(named[1].toLowerCase().slice(0, 3)) + 1;
+    return `${refYear}-${String(m).padStart(2, '0')}-${String(Number(named[2])).padStart(2, '0')}`;
+  }
+  const slash = h.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+  if (slash) {
+    let y = slash[3] ? Number(slash[3]) : refYear;
+    if (y < 100) y += 2000;
+    return `${y}-${String(Number(slash[1])).padStart(2, '0')}-${String(Number(slash[2])).padStart(2, '0')}`;
+  }
+  return '';
+}
+
+function parseTimeHint(hint) {
+  const h = String(hint || '').toLowerCase();
+  if (/\bnoon\b/.test(h)) return '12:00 PM';
+  if (/\bmidnight\b/.test(h)) return '12:00 AM';
+  const m = h.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/);
+  if (!m) return '';
+  let hh = parseInt(m[1], 10) % 12;
+  if (m[3] === 'pm') hh += 12;
+  return `${hh % 12 === 0 ? 12 : hh % 12}:${m[2] || '00'} ${hh >= 12 ? 'PM' : 'AM'}`;
+}
+
+function resolveJobHint(jobs, hint) {
+  const list = jobs || [];
+  const norm = s => String(s || '').replace(/\s/g, '').toLowerCase();
+  const first = list.find(j => j.appointment_date) || {};
+  const refYear = Number(String(first.appointment_date || '').slice(0, 4)) || new Date().getFullYear();
+  const date = parseDateHint(hint, refYear);
+  const time = parseTimeHint(hint);
+  if (!date && !time) return null;
+  const pool = date ? list.filter(j => j.appointment_date === date) : list;
+  if (!pool.length) return null;
+  if (time) {
+    const byTime = pool.filter(j => norm(j.appointment_time) === norm(time));
+    if (byTime.length === 1) return byTime[0];
+  }
+  return pool.length === 1 ? pool[0] : null;
+}
+
 // "We just finished the Hendersons" → the client hears their vehicle is done, the team hears
 // back, and a review request goes only if this client has never had one.
 async function actCompleteJob(base44, data, businessId) {
@@ -302,11 +352,11 @@ async function actCompleteJob(base44, data, businessId) {
 
   let job = null;
   if (data.job_id) {
-    job = open.find(j => j.id === data.job_id) || null;
-    if (!job) return { error: "That job is cancelled, or I can't find it." };
-  } else {
+    job = open.find(j => j.id === data.job_id) || resolveJobHint(open, data.job_id) || null;
+  }
+  if (!job) {
     const q = String(data.customer || '').trim();
-    if (!q) return { error: 'Which customer was that job for?' };
+    if (!q) return { error: data.job_id ? "That job is cancelled, or I can't find it." : 'Which customer was that job for?' };
     const matches = matchJobsByText(open, q, STOP_WORDS);
 
     if (!matches.length) return { error: `I don't have a job matching "${q}".` };
@@ -371,11 +421,11 @@ async function actConfirmAppointment(base44, data, config, businessId) {
 
   let job = null;
   if (data.job_id) {
-    job = upcoming.find(j => j.id === data.job_id) || null;
-    if (!job) return { error: 'I could not find that appointment on the calendar.' };
-  } else {
+    job = upcoming.find(j => j.id === data.job_id) || resolveJobHint(upcoming, data.job_id) || null;
+  }
+  if (!job) {
     const q = String(data.customer || '').trim();
-    if (!q) return { error: 'Which appointment should I confirm?' };
+    if (!q) return { error: data.job_id ? 'I could not find that appointment on the calendar.' : 'Which appointment should I confirm?' };
     const matches = matchJobsByText(upcoming, q, CONFIRM_STOP_WORDS);
     if (!matches.length) return { error: `I don't have an upcoming appointment matching "${q}".` };
     if (matches.length > 1) {
@@ -498,8 +548,8 @@ async function findUpcomingJob(base44, businessId, q, jobId) {
     !['cancelled', 'completed', 'review_requested'].includes(j.status)
   );
   if (jobId) {
-    const job = upcoming.find(j => j.id === jobId);
-    return job ? { job } : { error: 'I could not find that appointment on the calendar.' };
+    const job = upcoming.find(j => j.id === jobId) || resolveJobHint(upcoming, jobId);
+    if (job) return { job };
   }
   if (!String(q || '').trim()) return { error: 'Which client is this about?' };
   const matches = matchJobsByText(upcoming, String(q).trim(), CONFIRM_STOP_WORDS);
