@@ -52,6 +52,16 @@ function fieldRow(label, value) {
   return value ? `<tr><td style="padding:4px 0;"><span style="font-family:${MONO};font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#94A3B8;">${label}</span><br><span style="font-size:15px;color:${vapor};font-weight:500;">${esc(value)}</span></td></tr>` : '';
 }
 
+// "Saturday, December 27" for the client-facing text — the stored date is plain yyyy-mm-dd.
+function dayLabel(dateStr, tz) {
+  const [y, m, d] = String(dateStr || '').split('-').map(Number);
+  if (!y || !m || !d) return dateStr || '';
+  const dt = new Date(Date.UTC(y, m - 1, d, 15, 0, 0));
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'long', month: 'long', day: 'numeric', timeZone: tz || 'America/New_York',
+  }).format(dt);
+}
+
 function buildReminderEmail(firstName, job, contact) {
   const { gold, obsidian, asphalt, vapor } = contact.theme;
   return `<!DOCTYPE html>
@@ -167,11 +177,22 @@ Deno.serve(async (req) => {
       // Skip past appointments
       if (msUntilStart <= 0) { skipped++; continue; }
 
-      // 24h email reminder: send if between 1h and 24h away and not yet sent (Basic+ with reminder_email toggle)
+      // 24h reminder: send if between 1h and 24h away and not yet sent.
+      // Text first, email as the fallback — a client who booked by phone only has no email
+      // on file, so an email-only reminder would silently never reach them.
       if (msUntilStart > WINDOW_1H && msUntilStart <= WINDOW_24H && !job.reminder_24h_email_sent) {
-        if (emailAutomationAllowed(cfg, 'reminder_email') && job.customer_email) {
+        const firstName = (job.customer_name || '').split(' ')[0] || 'there';
+        let sent24h = false;
+        if (smsAutomationAllowed(cfg, 'reminder_sms') && job.sms_consent !== false && job.customer_phone) {
+          const msg = `Hi ${firstName}, a reminder that your ${contact.businessName} detailing appointment is ${dayLabel(job.appointment_date, tz)} at ${job.appointment_time}.${job.address ? ' Service address: ' + job.address : ''} Need to change it? Text ${contact.phone}. — ${contact.businessName}`;
+          sent24h = await sendTwilioSms(base44, job.customer_phone, msg, job.customer_name, 'reminder_24h', businessId);
+          if (sent24h) {
+            await base44.asServiceRole.entities.Job.update(job.id, { reminder_24h_email_sent: true });
+            smsSent++;
+          }
+        }
+        if (!sent24h && emailAutomationAllowed(cfg, 'reminder_email') && job.customer_email) {
           try {
-            const firstName = (job.customer_name || '').split(' ')[0] || 'there';
             const html = buildReminderEmail(firstName, job, contact);
             await base44.asServiceRole.integrations.Core.SendEmail({
               to: job.customer_email,
