@@ -89,6 +89,7 @@ async function computeJobPrice(base44, serviceType, classification, pricingGroup
         .filter({ business_id: businessId, partner_code: partnerCode, is_active: true })
         .catch(() => []);
       const applicable = (rows || [])
+        .filter(r => (r.service || 'full_detail') === 'full_detail')
         .filter(r => (r.classifications || []).includes(classification))
         .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
       const pr = (partnerTier && applicable.find(r => r.key === partnerTier)) || applicable[0] || null;

@@ -112,6 +112,7 @@ Deno.serve(async (req) => {
         .filter({ business_id: businessId, partner_code: partner_referral_code, is_active: true })
         .catch(() => []);
       const applicable = (rows || [])
+        .filter(r => (r.service || 'full_detail') === 'full_detail')
         .filter(r => (r.classifications || []).includes(vehicle_classification))
         .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
       partnerRate = (partner_tier && applicable.find(r => r.key === partner_tier)) || applicable[0] || null;

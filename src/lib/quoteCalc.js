@@ -15,8 +15,12 @@ export function classificationToPricingGroup(mapping, classification) {
 // explicit tier key from the partner landing page picks between them, otherwise the first wins.
 export function resolvePartnerRate(rates, classification, tierKey) {
   if (!classification) return null;
+  // Only full-detail rows price a standard booking; the interior-only and exterior-only rows
+  // on the same card belong to the partner page's other two services.
   const applicable = (rates || []).filter(
-    r => r.is_active !== false && (r.classifications || []).includes(classification)
+    r => r.is_active !== false
+      && (r.service || 'full_detail') === 'full_detail'
+      && (r.classifications || []).includes(classification)
   );
   if (!applicable.length) return null;
   return (tierKey && applicable.find(r => r.key === tierKey)) || applicable[0];

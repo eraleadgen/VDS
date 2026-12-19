@@ -137,6 +137,9 @@ async function formatPartners(base44, businessId, appUrl) {
   const byCode = new Map();
   for (const r of rates) {
     if (!r.partner_code) continue;
+    // Quote the headline full-detail rate only — interior-only and exterior-only rows would
+    // otherwise be listed as if they were the partner's detail price.
+    if ((r.service || 'full_detail') !== 'full_detail') continue;
     if (!byCode.has(r.partner_code)) byCode.set(r.partner_code, []);
     byCode.get(r.partner_code).push(r);
   }

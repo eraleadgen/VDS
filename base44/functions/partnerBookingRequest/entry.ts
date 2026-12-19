@@ -64,7 +64,7 @@ function row(label, value) {
   </tr>`;
 }
 
-function buildTeamEmail({ contact, name, phone, vehicle, rateLabel, price, partnerName, dateLabel, time, service }) {
+function buildTeamEmail({ contact, name, phone, vehicle, address, rateLabel, price, partnerName, dateLabel, time, service }) {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#0A0B0D;font-family:'Space Grotesk','Segoe UI',Arial,sans-serif;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0A0B0D;">
@@ -77,7 +77,7 @@ function buildTeamEmail({ contact, name, phone, vehicle, rateLabel, price, partn
   <tr><td style="padding:32px 32px 8px 32px;">
     <p style="margin:0 0 10px 0;font-family:${MONO};font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#7C8698;">${esc(partnerName)} preferred rate</p>
     <h1 style="margin:0;font-family:${SERIF};font-size:28px;line-height:34px;color:#F5F2EC;font-weight:400;">${esc(name)}</h1>
-    <p style="margin:8px 0 0 0;font-family:${MONO};font-size:11px;line-height:18px;letter-spacing:1px;color:#D0A539;">${esc(rateLabel)} &nbsp;&middot;&nbsp; $${price}</p>
+    <p style="margin:8px 0 0 0;font-family:${MONO};font-size:11px;line-height:18px;letter-spacing:1px;color:#D0A539;">${esc(service)} &nbsp;&middot;&nbsp; ${esc(rateLabel)} &nbsp;&middot;&nbsp; $${price}</p>
   </td></tr>
   <tr><td style="padding:20px 32px 0 32px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid rgba(255,255,255,0.05);">
@@ -85,6 +85,7 @@ function buildTeamEmail({ contact, name, phone, vehicle, rateLabel, price, partn
       ${row('Day', dateLabel)}
       ${row('Time', time)}
       ${row('Phone', phone)}
+      ${row('Address', address)}
       ${row('Vehicle', vehicle)}
     </table>
   </td></tr>
@@ -135,7 +136,7 @@ Deno.serve(async (req) => {
 
     const {
       partner_code, rate_key,
-      first_name, last_name, phone,
+      first_name, last_name, phone, address,
       year, make, model, color,
       date, time,
     } = body;
@@ -145,6 +146,9 @@ Deno.serve(async (req) => {
     }
     if (!first_name || !phone || !year || !make || !model) {
       return Response.json({ success: false, error: 'Please complete your name, phone and vehicle.' }, { status: 400 });
+    }
+    if (!address || !String(address).trim()) {
+      return Response.json({ success: false, error: 'Please enter the address where we should detail your vehicle.' }, { status: 400 });
     }
     if (!date || !time) {
       return Response.json({ success: false, error: 'Please choose a day and time.' }, { status: 400 });
@@ -184,15 +188,19 @@ Deno.serve(async (req) => {
     const partnerName = partner.dealership || partner.name || 'Partner';
     const tz = (cfg && cfg.timezone) || 'America/New_York';
 
-    const detailKey = ((cfg && cfg.services) || []).find(s => s.key === 'full_detail' && s.category === 'detail')
-      ? 'full_detail'
-      : (((cfg && cfg.services) || []).find(s => s.category === 'detail') || {}).key || 'full_detail';
-    const detailLabel = ((cfg && cfg.services) || []).find(s => s.key === detailKey)?.label || 'Full Detail';
+    // The rate row carries its service (full detail / interior only / exterior only), so the job,
+    // the quote and the calendar all record the service the client actually picked.
+    const serviceKey = ['full_detail', 'interior_detail', 'exterior_detail'].includes(rate.service)
+      ? rate.service
+      : 'full_detail';
+    const serviceLabel = rate.service_label
+      || { full_detail: 'Full Detail', interior_detail: 'Interior Only', exterior_detail: 'Exterior Only' }[serviceKey];
 
     const firstName = String(first_name).trim();
     const lastName = String(last_name || '').trim();
     const fullName = `${firstName} ${lastName}`.trim();
     const vehicleInfo = `${year} ${make} ${model}${color ? `, ${color}` : ''}`.trim();
+    const serviceAddress = String(address).trim();
     const time24 = parseTimeTo24h(time);
     if (!time24) {
       return Response.json({ success: false, error: 'Please choose a time.' }, { status: 400 });
@@ -209,7 +217,7 @@ Deno.serve(async (req) => {
       const avail = await base44.asServiceRole.functions.invoke('scheduler', {
         action: 'check_availability',
         business_id: businessId,
-        service: detailKey,
+        service: serviceKey,
         vehicle_type: classification,
         date,
       });
@@ -230,7 +238,7 @@ Deno.serve(async (req) => {
         lastName,
         email: null,
         linkedUserId: null,
-        address: null,
+        address: serviceAddress,
         smsConsent: true,
         businessId,
       });
@@ -249,12 +257,12 @@ Deno.serve(async (req) => {
         vehicle_make: make,
         vehicle_model: model,
         vehicle_type: pricingGroup,
-        requested_services: [detailKey],
+        requested_services: [serviceKey],
         paint_protection: 'none',
         starting_price: price,
         final_price: price,
         estimated_duration_minutes: APPOINTMENT_MINUTES,
-        quote_summary: `${partnerName} rate — ${rate.label} — $${price}`,
+        quote_summary: `${partnerName} rate — ${serviceLabel} — ${rate.label} — $${price}`,
         expiration_date: new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().split('T')[0],
         status: 'booked',
         sms_consent: true,
@@ -273,8 +281,9 @@ Deno.serve(async (req) => {
         vehicle_info: vehicleInfo,
         vehicle_classification: classification,
         pricing_group: pricingGroup,
-        service_package: detailKey,
-        service_label: detailLabel,
+        service_package: serviceKey,
+        service_label: serviceLabel,
+        address: serviceAddress,
         appointment_date: date,
         appointment_time: time,
         status: 'appointment_scheduled',
@@ -283,7 +292,7 @@ Deno.serve(async (req) => {
         estimated_duration_minutes: APPOINTMENT_MINUTES,
         sms_consent: true,
         quote_id: quote ? quote.id : null,
-        notes: `${partnerName} preferred rate — ${rate.label} — $${price}\nVehicle: ${vehicleInfo}`,
+        notes: `${partnerName} preferred rate — ${serviceLabel} — ${rate.label} — $${price}\nVehicle: ${vehicleInfo}\nAddress: ${serviceAddress}`,
       });
     } catch (e) { console.error('Job create failed:', e.message); }
 
@@ -303,25 +312,27 @@ Deno.serve(async (req) => {
 
       const { accessToken } = await base44.asServiceRole.connectors.getConnection('googlecalendar');
       const created = await gcal(accessToken, 'POST', '/calendars/primary/events', {
-        summary: `${businessName} — ${detailLabel} — ${fullName}`,
+        summary: `${businessName} — ${serviceLabel} — ${fullName}`,
         description: [
           `CLIENT: ${fullName}`,
           `Phone: ${phoneDigits}`,
+          `Address: ${serviceAddress}`,
           `Vehicle: ${vehicleInfo}`,
-          `Rate: ${rate.label} — $${price}`,
+          `Service: ${serviceLabel} — ${rate.label}`,
+          `Rate: $${price}`,
           `Referred by: ${partnerName}`,
         ].join('\n'),
         start: { dateTime: startUtc.toISOString(), timeZone: tz },
         end: { dateTime: endUtc.toISOString(), timeZone: tz },
-        extendedProperties: { shared: { type: 'vds_appointment', service: detailKey, partner_code } },
+        extendedProperties: { shared: { type: 'vds_appointment', service: serviceKey, partner_code } },
       });
       eventId = created?.id || null;
 
       appt = await base44.asServiceRole.entities.Appointment.create({
         business_id: businessId,
         job_id: job ? job.id : null,
-        service_type: detailKey,
-        service_label: detailLabel,
+        service_type: serviceKey,
+        service_label: serviceLabel,
         vehicle_info: vehicleInfo,
         preferred_date: date,
         preferred_time: time,
@@ -335,9 +346,9 @@ Deno.serve(async (req) => {
         customer_name: fullName,
         customer_phone: phoneDigits,
         customer_email: '',
-        service_address: '',
+        service_address: serviceAddress,
         sms_consent: true,
-        notes: `${partnerName} preferred rate — ${rate.label} — $${price}`,
+        notes: `${partnerName} preferred rate — ${serviceLabel} — ${rate.label} — $${price}`,
       });
 
       if (job && eventId) {
@@ -386,7 +397,7 @@ Deno.serve(async (req) => {
           partner_id: partner.id,
           customer_id: customer ? customer.id : null,
           job_id: job.id,
-          service_package: detailKey,
+          service_package: serviceKey,
           status: 'referred',
           revenue: 0,
           attributed: false,
@@ -410,7 +421,8 @@ Deno.serve(async (req) => {
           `Hi ${firstName} — we've received your ${contact.businessName} booking request.`,
           '',
           `${dayLabel} at ${time}`,
-          `${rate.label} · $${price}`,
+          `${serviceLabel} · ${rate.label} · $${price}`,
+          `Address: ${serviceAddress}`,
           '',
           'We will confirm it within 24 hours.',
           'Reply here with any changes.',
@@ -438,8 +450,9 @@ Deno.serve(async (req) => {
         subject: `${partnerName} request — ${fullName} — ${date} ${time}`,
         html: buildTeamEmail({
           contact, name: fullName, phone: phoneDigits, vehicle: vehicleInfo,
+          address: serviceAddress,
           rateLabel: rate.label, price, partnerName, dateLabel: date, time,
-          service: detailLabel,
+          service: serviceLabel,
         }),
         fromName: contact.businessName,
         businessId,
@@ -469,6 +482,7 @@ Deno.serve(async (req) => {
       customer_id: customer ? customer.id : null,
       price,
       rate_label: rate.label,
+      service_label: serviceLabel,
       date,
       time,
       texted,

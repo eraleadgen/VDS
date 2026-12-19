@@ -1,7 +1,7 @@
 {
   "name": "PartnerRate",
   "type": "object",
-  "description": "Flat, partner-specific pricing for referral partners (e.g. a wealth management firm whose clients book at a preferred rate). One row per rate card entry, keyed by partner_code and vehicle classification. The booking flow reads these rows to display the partner rate and saveQuote recomputes the quote price from them server-side, so a partner booking is never priced from the standard catalog. Public read (marketing pricing shown to referred visitors); writes are admin-only.",
+  "description": "Flat, partner-specific pricing for referral partners (e.g. a wealth management firm whose clients book at a preferred rate). One row per rate card entry, keyed by partner_code, service and vehicle classification. The booking flow reads these rows to display the partner rate and saveQuote recomputes the quote price from them server-side, so a partner booking is never priced from the standard catalog. Rows with service 'full_detail' are the partner's headline rate; interior_only and exterior_only rows price the other two services offered on the partner page. Public read (marketing pricing shown to referred visitors); writes are admin-only.",
   "properties": {
     "business_id": {
       "type": "string",
@@ -12,9 +12,23 @@
       "type": "string",
       "description": "Referral code of the Partner this rate card belongs to. Matches Partner.referral_code and the ?ref= value carried by the partner's landing page."
     },
+    "service": {
+      "type": "string",
+      "enum": [
+        "full_detail",
+        "interior_detail",
+        "exterior_detail"
+      ],
+      "default": "full_detail",
+      "description": "Which service this rate prices. The partner page asks for the service first, then shows only that service's vehicle sizes."
+    },
+    "service_label": {
+      "type": "string",
+      "description": "Customer-facing service name for this rate, e.g. 'Full Detail', 'Interior Only', 'Exterior Only'."
+    },
     "key": {
       "type": "string",
-      "description": "Rate key used in the booking URL (?tier=KEY). Disambiguates two rates that share a classification, e.g. 'suv3' vs 'truck'."
+      "description": "Rate key used in the booking URL (?tier=KEY). Disambiguates two rates that share a classification, e.g. 'suv3' vs 'truck', or 'interior_suv3' vs 'exterior_suv3'."
     },
     "label": {
       "type": "string",
@@ -22,7 +36,7 @@
     },
     "price": {
       "type": "number",
-      "description": "Flat price for a full detail at this vehicle size, in the business currency. Replaces the catalog base price; no condition multiplier is applied."
+      "description": "Flat price for this service at this vehicle size, in the business currency. Replaces the catalog base price; no condition multiplier is applied."
     },
     "classifications": {
       "type": "array",
