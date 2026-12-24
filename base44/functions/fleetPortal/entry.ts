@@ -27,18 +27,6 @@ const CLASS_TO_GROUP = {
   other: 'sedan_coupe',
 };
 
-async function loadAccount(base44, email) {
-  if (!email) return null;
-  const rows = await base44.asServiceRole.entities.FleetAccount.filter({
-    business_id: BUSINESS_ID,
-    partner_code: PARTNER_CODE,
-  });
-  const account = (rows || [])[0];
-  if (!account) return null;
-  const owner = String(account.owner_email || '').trim().toLowerCase();
-  return owner && owner === String(email).trim().toLowerCase() ? account : null;
-}
-
 async function loadVehicles(base44, accountId) {
   const rows = await base44.asServiceRole.entities.FleetVehicle.filter(
     { fleet_account_id: accountId }, 'created_date', 100,
@@ -46,7 +34,7 @@ async function loadVehicles(base44, accountId) {
   return (rows || []).filter((v) => v.status !== 'removed');
 }
 
-function view(account, vehicles, billing) {
+function view(account, vehicles, billing, preview) {
   const enrolled = vehicles.filter((v) => v.is_enrolled !== false);
   const perCar = account.per_car_price || PER_CAR_PRICE;
   return {
@@ -73,6 +61,7 @@ function view(account, vehicles, billing) {
     enrolled_count: enrolled.length,
     monthly_total: enrolled.length * perCar,
     billing: billing || null,
+    preview: !!preview,
   };
 }
 
@@ -214,21 +203,46 @@ Deno.serve(async (req) => {
 
     let user = null;
     try { user = await base44.auth.me(); } catch { user = null; }
-    if (!user || !user.email) {
-      return Response.json({ error: 'Sign in to open your fleet portal.' }, { status: 401 });
+    const signedIn = String(user?.email || '').trim().toLowerCase();
+
+    // The portal stays open for review until the fleet account carries the client's email —
+    // the login wall switches on the moment owner_email is set.
+    const fleets = await base44.asServiceRole.entities.FleetAccount.filter({
+      business_id: BUSINESS_ID,
+      partner_code: PARTNER_CODE,
+    });
+    const fleet = (fleets || [])[0] || null;
+    const ownerEmail = String(fleet?.owner_email || '').trim().toLowerCase();
+
+    let account = null;
+    let preview = false;
+    if (fleet && ownerEmail && ownerEmail === signedIn) {
+      account = fleet;
+    } else if (fleet && !ownerEmail) {
+      account = fleet;
+      preview = true;
     }
 
-    let account = await loadAccount(base44, user.email);
     if (!account) {
-      // Signed in, but no fleet account carries this email yet.
+      if (!signedIn) return Response.json({ error: 'Sign in to open your fleet portal.' }, { status: 401 });
       return Response.json({ signed_in_email: user.email, account: null, vehicles: [] });
+    }
+
+    // Anonymous review is view-only; a signed-in reviewer can try every control.
+    const readOnly = preview && !signedIn;
+    const MUTATING = ['save_details', 'add_vehicle', 'remove_vehicle', 'set_enrolled', 'billing', 'book'];
+    if (readOnly && MUTATING.includes(action)) {
+      return Response.json({ error: 'Sign in to make changes.' }, { status: 403 });
+    }
+    if (preview && action === 'billing') {
+      return Response.json({ error: "Billing starts once the client's account is linked." }, { status: 400 });
     }
 
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
 
     if (action === 'me') {
       account = await adoptSubscription(base44, stripe, account);
-      return Response.json(view(account, await loadVehicles(base44, account.id)));
+      return Response.json(view(account, await loadVehicles(base44, account.id), null, preview));
     }
 
     if (action === 'save_details') {

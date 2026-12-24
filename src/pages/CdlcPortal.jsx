@@ -45,7 +45,7 @@ export default function CdlcPortal() {
     try {
       const res = await base44.functions.invoke('fleetPortal', payload);
       const out = res?.data || res || {};
-      if (out.account) setData(out);
+      if (out.account) setData((prev) => ({ ...out, preview: out.preview || prev?.preview }));
       return out;
     } catch (err) {
       const message = err?.response?.data?.error || err?.message || 'Something went wrong.';
@@ -57,6 +57,10 @@ export default function CdlcPortal() {
   };
 
   const enrolled = (data?.vehicles || []).filter((v) => v.enrolled);
+  // Until the account is linked to the client's email the portal is open to review, but an
+  // anonymous visitor can only look — the controls need a signed-in reviewer.
+  const locked = !!(data?.preview && !user);
+  const busyOrLocked = busy || locked;
 
   return (
     <div className="min-h-screen bg-obsidian">
@@ -113,6 +117,13 @@ export default function CdlcPortal() {
               </button>
             </div>
 
+            {data.preview && (
+              <p className="border border-cdlc-gold/30 bg-cdlc-gold/[0.06] px-4 py-3 font-mono-tech text-[9px] uppercase leading-relaxed tracking-[0.14em] text-cdlc-gold">
+                Preview · opens to the client once their account is linked
+                {locked ? ' · sign in to try the controls' : ''}
+              </p>
+            )}
+
             {justBilled && data.account.subscription_status === 'active' && (
               <p className="border border-emerald-400/30 bg-emerald-400/[0.06] px-4 py-3 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-emerald-300">
                 VDS Gold is active — unlimited details on your enrolled cars
@@ -129,7 +140,7 @@ export default function CdlcPortal() {
               account={data.account}
               enrolledCount={data.enrolled_count}
               monthlyTotal={data.monthly_total}
-              busy={busy}
+              busy={busyOrLocked}
               onAction={act}
             />
 
@@ -137,12 +148,12 @@ export default function CdlcPortal() {
               vehicles={data.vehicles || []}
               perCar={data.account.per_car_price}
               onAction={act}
-              busy={busy}
+              busy={busyOrLocked}
             />
 
-            <FleetDetails account={data.account} busy={busy} onAction={act} />
+            <FleetDetails account={data.account} busy={busyOrLocked} onAction={act} />
 
-            <FleetBooking vehicles={enrolled} busy={busy} onAction={act} />
+            <FleetBooking vehicles={enrolled} busy={busyOrLocked} onAction={act} />
           </>
         )}
       </main>
