@@ -21,7 +21,10 @@ export const RAIN_THRESHOLD_PCT = 50;
 // drizzle (3-4mm across a whole day, 0% probability) closed the entire day, which is what left
 // weekends with no bookable slots at all.
 export const RAIN_AMOUNT_MM = 10;
-export const RAIN_BLOCK_DAYS = 10;
+// The window matches Open-Meteo's full 16-day daily forecast. At 10 days a soaking a week
+// later (well past the old cut-off) never reached the calendar, so a rainy day showed as
+// bookable. The 50% / 10mm rules still decide which days actually block.
+export const RAIN_BLOCK_DAYS = 16;
 
 // Service-area center (Metro Atlanta). One forecast covers the whole service area.
 const LATITUDE = 34.0754;

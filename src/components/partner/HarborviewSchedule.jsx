@@ -43,14 +43,19 @@ export default function HarborviewSchedule({
   const horizon = addDays(todayStart, HORIZON_DAYS);
 
   useEffect(() => {
-    base44.functions
+    let live = true;
+    const load = () => base44.functions
       .invoke('getCalendarAvailability', { action: 'rain_outlook' })
       .then((res) => {
         const d = res?.data || res || {};
-        setRainDates(Array.isArray(d.blockedDates) ? d.blockedDates : []);
+        if (live) setRainDates(Array.isArray(d.blockedDates) ? d.blockedDates : []);
       })
       .catch(() => {});
-    // A new day means a new forecast window — refresh rather than keep yesterday's outlook.
+    load();
+    // A new day means a new forecast window, and a page left open overnight still needs
+    // today's forecast — so refresh half-hourly instead of keeping the outlook from load.
+    const id = setInterval(load, 30 * 60 * 1000);
+    return () => { live = false; clearInterval(id); };
   }, [todayKey]);
 
   useEffect(() => {
