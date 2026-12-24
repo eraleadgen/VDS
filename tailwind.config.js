@@ -15,6 +15,7 @@ module.exports = {
         gold: 'rgb(var(--gold) / <alpha-value>)',
         'gold-light': 'rgb(var(--gold-light) / <alpha-value>)',
         'gold-dark': 'rgb(var(--gold-dark) / <alpha-value>)',
+        'cdlc-gold': 'rgb(var(--cdlc-gold) / <alpha-value>)',
         vapor: 'rgb(var(--vapor) / <alpha-value>)',
         'hv-deep': 'rgb(var(--hv-deep) / <alpha-value>)',
         'hv-navy': 'rgb(var(--hv-navy) / <alpha-value>)',

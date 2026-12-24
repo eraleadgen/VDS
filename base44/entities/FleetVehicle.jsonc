@@ -1,0 +1,98 @@
+{
+  "name": "FleetVehicle",
+  "type": "object",
+  "description": "One car in a fleet partner's garage. The fleet owner adds, enrolls and removes these in the fleet portal; each enrolled car adds one $200/month line to the fleet's VDS Gold subscription and can be booked for a detail. owner_email mirrors the owning FleetAccount so row access follows the signed-in fleet owner.",
+  "properties": {
+    "business_id": {
+      "type": "string",
+      "default": "vds",
+      "description": "Tenant scope."
+    },
+    "fleet_account_id": {
+      "type": "string",
+      "description": "FleetAccount this car belongs to."
+    },
+    "owner_email": {
+      "type": "string",
+      "format": "email",
+      "description": "Login identity of the fleet owner, copied from the FleetAccount for row access."
+    },
+    "year": {
+      "type": "string"
+    },
+    "make": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "nickname": {
+      "type": "string",
+      "description": "How the owner refers to the car (e.g. 'Blue Lambo'). Shown in the garage and on the booking."
+    },
+    "vehicle_classification": {
+      "type": "string",
+      "enum": [
+        "coupe",
+        "sedan",
+        "hatchback",
+        "mid_size_suv",
+        "truck_3_row_suv",
+        "other"
+      ],
+      "default": "coupe",
+      "description": "Operational vehicle size. Drives the pricing group used when the car is booked."
+    },
+    "is_enrolled": {
+      "type": "boolean",
+      "default": true,
+      "description": "True when this car is enrolled in VDS Gold \u2014 it is billed at the per-car rate and can be booked for unlimited details."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "removed"
+      ],
+      "default": "active"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "business_id",
+    "fleet_account_id",
+    "make",
+    "model"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.owner_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

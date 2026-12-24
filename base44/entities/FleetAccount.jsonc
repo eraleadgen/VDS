@@ -1,0 +1,105 @@
+{
+  "name": "FleetAccount",
+  "type": "object",
+  "description": "A rental-fleet partner enrolled in VDS Gold at a flat per-car rate (e.g. Cr\u00e8me de la Cr\u00e8me Exotics). One record per fleet. owner_email is the login identity: the portal matches the signed-in user's email to it, so only that fleet sees its cars and bookings. Billing is one Stripe subscription at per_car_price per enrolled car, with the subscription quantity kept in step as cars are added, enrolled or removed.",
+  "properties": {
+    "business_id": {
+      "type": "string",
+      "default": "vds",
+      "description": "Tenant scope."
+    },
+    "partner_code": {
+      "type": "string",
+      "description": "Short code for this fleet partner (e.g. 'cdlc'). Identifies which fleet portal the account belongs to."
+    },
+    "brand_name": {
+      "type": "string",
+      "description": "The fleet's business name, shown in the portal header and on its bookings."
+    },
+    "owner_name": {
+      "type": "string",
+      "description": "Primary contact name for the account."
+    },
+    "owner_email": {
+      "type": "string",
+      "format": "email",
+      "description": "Login identity. The signed-in user whose email matches this one owns the portal."
+    },
+    "phone": {
+      "type": "string",
+      "description": "Contact phone used on bookings and confirmations."
+    },
+    "service_address": {
+      "type": "string",
+      "description": "Where the fleet's cars are detailed \u2014 used as the service address on every booking."
+    },
+    "per_car_price": {
+      "type": "number",
+      "default": 200,
+      "description": "Flat monthly price per car enrolled in VDS Gold."
+    },
+    "stripe_customer_id": {
+      "type": "string"
+    },
+    "stripe_subscription_id": {
+      "type": "string",
+      "description": "The fleet's single Stripe subscription. Its line-item quantity is the number of cars enrolled in VDS Gold."
+    },
+    "subscription_status": {
+      "type": "string",
+      "enum": [
+        "none",
+        "active",
+        "past_due",
+        "canceled"
+      ],
+      "default": "none",
+      "description": "Mirror of the Stripe subscription status for the fleet's per-car billing."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive"
+      ],
+      "default": "active"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "business_id",
+    "partner_code",
+    "brand_name"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.owner_email": "{{user.email}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
