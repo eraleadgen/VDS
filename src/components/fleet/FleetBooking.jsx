@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { format } from 'date-fns';
 import { Loader2, Check } from 'lucide-react';
 import HarborviewSchedule from '@/components/partner/HarborviewSchedule';
+import FleetSection from '@/components/fleet/FleetSection';
 
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 
@@ -42,52 +43,48 @@ export default function FleetBooking({ vehicles, busy, onAction }) {
 
   if (done) {
     return (
-      <section className="border border-cdlc-gold/30 bg-cdlc-gold/[0.04] p-5 sm:p-6">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full border border-cdlc-gold/50">
-          <Check size={15} className="text-cdlc-gold" />
-        </span>
-        <h2 className="mt-4 font-grotesk text-lg font-semibold tracking-tight text-white">
-          Booked.
-        </h2>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-white/50">
-          {done.vehicle} on {format(new Date(`${done.date}T12:00:00`), 'EEEE, MMMM d')} at {done.time}.
-          We'll text you when the specialist is on the way.
-        </p>
+      <FleetSection index="04 — Book a detail" title="Booked" tone="gold">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-cdlc-gold/50">
+            <Check size={14} className="text-cdlc-gold" />
+          </span>
+          <div>
+            <p className="font-grotesk text-[15px] leading-snug text-white">{done.vehicle}</p>
+            <p className="mt-1.5 text-[12.5px] leading-relaxed text-white/50">
+              {format(new Date(`${done.date}T12:00:00`), 'EEEE, MMMM d')} at {done.time}. We'll
+              text you when the specialist is on the way.
+            </p>
+          </div>
+        </div>
         <button
           type="button"
           onClick={() => setDone(null)}
-          className="mt-4 font-mono-tech text-[10px] uppercase tracking-[0.16em] text-cdlc-gold hover:opacity-80"
+          className="mt-5 font-mono-tech text-[9px] uppercase tracking-[0.18em] text-cdlc-gold hover:opacity-80"
         >
           Book another car
         </button>
-      </section>
+      </FleetSection>
     );
   }
 
   if (!vehicles.length) {
     return (
-      <section className="border border-white/10 bg-white/[0.02] p-5 sm:p-6">
-        <h2 className="font-grotesk text-base font-semibold tracking-tight text-white">
-          Book a detail
-        </h2>
-        <p className="mt-2 text-[13px] leading-relaxed text-white/45">
+      <FleetSection index="04 — Book a detail" title="Book a detail">
+        <p className="text-[12.5px] leading-relaxed text-white/45">
           Enroll a car in VDS Gold above and you can book it here.
         </p>
-      </section>
+      </FleetSection>
     );
   }
 
   return (
-    <section className="border border-white/10 bg-white/[0.02] p-5 sm:p-6">
-      <h2 className="font-grotesk text-base font-semibold tracking-tight text-white">
-        Book a detail
-      </h2>
-      <p className="mt-1.5 text-[13px] leading-relaxed text-white/45">
-        Included with VDS Gold — no charge per visit.
-      </p>
-
-      <p className="mb-2 mt-5 font-mono-tech text-[9px] uppercase tracking-[0.18em] text-white/35">
-        Car
+    <FleetSection
+      index="04 — Book a detail"
+      title="Schedule a detail"
+      note="Included with VDS Gold — no charge per visit."
+    >
+      <p className="mb-2 font-mono-tech text-[8px] uppercase tracking-[0.24em] text-white/35">
+        Choose a car
       </p>
       <div className="grid grid-cols-2 gap-2">
         {vehicles.map((v) => {
@@ -98,15 +95,17 @@ export default function FleetBooking({ vehicles, busy, onAction }) {
               type="button"
               onClick={() => { setVehicleId(v.id); setTime(''); }}
               aria-pressed={active}
-              className={`border px-3 py-2.5 text-left transition-colors ${
-                active ? 'border-cdlc-gold bg-cdlc-gold/10' : 'border-white/10 hover:border-white/30'
+              className={`border px-3 py-3 text-left transition-colors ${
+                active
+                  ? 'border-cdlc-gold bg-cdlc-gold/[0.08]'
+                  : 'border-white/10 hover:border-white/30'
               }`}
             >
               <span className={`block truncate font-grotesk text-[13px] leading-tight ${active ? 'text-white' : 'text-white/70'}`}>
                 {carName(v)}
               </span>
               {v.nickname && (
-                <span className="mt-0.5 block truncate font-mono-tech text-[9px] uppercase tracking-[0.12em] text-white/30">
+                <span className="mt-1 block truncate font-mono-tech text-[8px] uppercase tracking-[0.14em] text-white/30">
                   {v.nickname}
                 </span>
               )}
@@ -116,7 +115,7 @@ export default function FleetBooking({ vehicles, busy, onAction }) {
       </div>
 
       {car && (
-        <div className="mt-5">
+        <div className="mt-6 border-t border-white/10 pt-5">
           <HarborviewSchedule
             openWeekdays={WEEKDAYS}
             classification={car.classification}
@@ -134,11 +133,11 @@ export default function FleetBooking({ vehicles, busy, onAction }) {
         type="button"
         onClick={submit}
         disabled={!ready || busy}
-        className="mt-5 flex w-full items-center justify-center gap-2 bg-cdlc-gold px-5 py-3.5 font-mono-tech text-[10px] uppercase tracking-[0.2em] text-black transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30"
+        className="mt-6 flex w-full items-center justify-center gap-2 bg-cdlc-gold px-5 py-4 font-mono-tech text-[10px] uppercase tracking-[0.22em] text-black transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30"
       >
         {busy ? <Loader2 size={13} className="animate-spin" /> : null}
         {busy ? 'Booking' : 'Confirm booking'}
       </button>
-    </section>
+    </FleetSection>
   );
 }

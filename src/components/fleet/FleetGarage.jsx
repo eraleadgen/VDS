@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Plus, Trash2, Loader2 } from 'lucide-react';
+import FleetSection from '@/components/fleet/FleetSection';
 
 const SIZES = [
   { key: 'coupe', label: 'Coupe' },
@@ -42,16 +43,15 @@ export default function FleetGarage({ vehicles, perCar, onAction, busy }) {
   };
 
   return (
-    <section className="border border-white/10 bg-white/[0.02] p-5 sm:p-6">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-grotesk text-base font-semibold tracking-tight text-white">
-          Your garage
-        </h2>
-        <p className="font-mono-tech text-[9px] uppercase tracking-[0.18em] text-white/30">
+    <FleetSection
+      index="02 — Garage"
+      title="Your cars"
+      right={
+        <p className="shrink-0 font-mono-tech text-[8px] uppercase tracking-[0.18em] text-white/35">
           {vehicles.length} {vehicles.length === 1 ? 'car' : 'cars'}
         </p>
-      </div>
-
+      }
+    >
       {vehicles.length > 0 ? (
         <>
           <button
@@ -64,14 +64,14 @@ export default function FleetGarage({ vehicles, perCar, onAction, busy }) {
               })
             }
             disabled={busy}
-            className="mt-3 font-mono-tech text-[9px] uppercase tracking-[0.16em] text-cdlc-gold transition-opacity hover:opacity-80 disabled:opacity-40"
+            className="font-mono-tech text-[9px] uppercase tracking-[0.16em] text-cdlc-gold transition-opacity hover:opacity-80 disabled:opacity-40"
           >
             {allEnrolled ? 'Remove all from VDS Gold' : 'Select all in VDS Gold'}
           </button>
 
-          <ul className="mt-4 divide-y divide-white/10 border-t border-white/10">
-            {vehicles.map((v) => (
-              <li key={v.id} className="flex items-center gap-3 py-3">
+          <ul className="mt-3 divide-y divide-white/10 border-t border-white/10">
+            {vehicles.map((v, i) => (
+              <li key={v.id} className="flex items-center gap-3 py-3.5">
                 <button
                   type="button"
                   onClick={() =>
@@ -93,18 +93,22 @@ export default function FleetGarage({ vehicles, perCar, onAction, busy }) {
                   <p className="truncate font-grotesk text-[14px] leading-tight text-white">
                     {carName(v)}
                   </p>
-                  <p className="mt-0.5 truncate font-mono-tech text-[9px] uppercase tracking-[0.14em] text-white/30">
+                  <p className="mt-1 truncate font-mono-tech text-[8px] uppercase tracking-[0.16em] text-white/30">
                     {v.nickname || SIZES.find((s) => s.key === v.classification)?.label || 'Coupe'}
                     {v.enrolled ? ` · $${perCar}/mo` : ' · not enrolled'}
                   </p>
                 </div>
+
+                <span className="shrink-0 font-mono-tech text-[8px] tracking-[0.18em] text-white/20">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
 
                 <button
                   type="button"
                   onClick={() => onAction({ action: 'remove_vehicle', vehicle_id: v.id })}
                   disabled={busy}
                   aria-label={`Remove ${carName(v)}`}
-                  className="p-1.5 text-white/25 transition-colors hover:text-red-400 disabled:opacity-40"
+                  className="shrink-0 p-1.5 text-white/25 transition-colors hover:text-red-400 disabled:opacity-40"
                 >
                   <Trash2 size={14} />
                 </button>
@@ -113,7 +117,7 @@ export default function FleetGarage({ vehicles, perCar, onAction, busy }) {
           </ul>
         </>
       ) : (
-        <p className="mt-3 text-[13px] leading-relaxed text-white/45">
+        <p className="text-[12.5px] leading-relaxed text-white/45">
           Add your first car and it goes straight into VDS Gold at ${perCar} a month.
         </p>
       )}
@@ -169,6 +173,6 @@ export default function FleetGarage({ vehicles, perCar, onAction, busy }) {
           <Plus size={13} /> Add a car
         </button>
       )}
-    </section>
+    </FleetSection>
   );
 }

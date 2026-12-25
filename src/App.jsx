@@ -152,7 +152,7 @@ const AuthenticatedApp = () => {
       <VdsTransitionOverlay
         authLoaded={authLoaded}
         pathKey={location.pathname}
-        suppressed={location.pathname === '/harborview'}
+        suppressed={location.pathname === '/harborview' || location.pathname === '/cdlc'}
         onCloseComplete={handleCloseComplete}
       />
       {content}
