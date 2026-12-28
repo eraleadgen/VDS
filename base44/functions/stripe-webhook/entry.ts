@@ -6,6 +6,7 @@ import { sendCareGuideEmail } from '../../shared/careGuideEmail.ts';
 import { loadBusinessContact } from '../../shared/businessContact.ts';
 import { checkFeature } from '../../shared/planFeatures.ts';
 import { handleEraSaaSEvent } from '../../shared/eraWebhook.ts';
+import { handleFleetStripeEvent } from '../../shared/fleetBilling.ts';
 
 // Stripe webhook — provisions VDS Gold memberships and keeps VehicleSubscription
 // records in sync with Stripe lifecycle events. GoHighLevel has been fully removed;
@@ -58,6 +59,14 @@ Deno.serve(async (req) => {
     }
 
     console.log('Stripe webhook received:', event.type, isTestMode ? '(test mode)' : '(live)');
+
+    // ── Fleet partner billing (VDS Gold per car) ──
+    // A fleet checkout carries no member user_id or vehicle_ids, and the fleet account must stay
+    // current even when the client never returns from Stripe — so this runs before the
+    // membership branches and stops there when the event belongs to a fleet.
+    if (await handleFleetStripeEvent(base44, stripe, event, Deno.env.get('BASE44_APP_ID'))) {
+      return Response.json({ received: true });
+    }
 
     // Handle checkout session completed
     if (event.type === 'checkout.session.completed') {
