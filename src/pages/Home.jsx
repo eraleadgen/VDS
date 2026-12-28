@@ -49,7 +49,7 @@ export default function Home() {
         <img
           src="https://media.base44.com/images/public/6a191df337222815cd0b1f5e/f695b9a84_PhotoFeb23202651724PM.jpg"
           alt=""
-          className="absolute inset-0 w-full h-full object-cover object-center"
+          className="absolute inset-0 w-full h-full object-cover object-[23%_center] sm:object-[6%_center]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/60 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-r from-obsidian/70 via-transparent to-transparent" />
