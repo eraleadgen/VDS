@@ -23,7 +23,7 @@ export default function CdlcHero({ perCar = 200 }) {
           alt=""
           aria-hidden="true"
           decoding="async"
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          className="absolute inset-0 h-full w-full scale-[1.1] -translate-x-[4%] object-cover object-center"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-obsidian/70 via-obsidian/10 to-obsidian" />
         {/* A dark band behind the lockup so the logo's screen blend reads on the photograph. */}
