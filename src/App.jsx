@@ -13,7 +13,7 @@ import PageTransition from '@/components/vds/PageTransition';
 import VdsTransitionOverlay from '@/components/vds/VdsTransitionOverlay';
 
 // Page imports
-import HomeRouter from '@/components/HomeRouter';
+import Home from './pages/Home';
 import Services from './pages/Services';
 import VdsGold from './pages/VdsGold';
 import FAQ from './pages/FAQ';
@@ -43,19 +43,6 @@ import PartnerLogin from './pages/PartnerLogin';
 import PartnerSetup from './pages/PartnerSetup';
 import PartnerRedirect from './pages/PartnerRedirect';
 import CareGuide from './pages/CareGuide';
-import OnboardingWizard from './pages/OnboardingWizard';
-import EraConsole from './pages/EraConsole';
-import EraAdminPortal from './pages/EraAdminPortal';
-import EraRegister from './pages/EraRegister';
-import EraLogin from './pages/EraLogin';
-import EraPortal from './pages/EraPortal';
-import EraPlatformPage from './pages/era/EraPlatformPage';
-import EraResultsPage from './pages/era/EraResultsPage';
-import EraPricingPage from './pages/era/EraPricingPage';
-import EraWhoForPage from './pages/era/EraWhoForPage';
-import EraDemo from './pages/EraDemo';
-import EraHome from './pages/EraHome';
-import SsoHandoff from './pages/SsoHandoff';
 import ChatWidget from '@/components/chat/ChatWidget';
 import FeatureGate from '@/components/FeatureGate';
 import TenantRouteGuard from '@/components/TenantRouteGuard';
@@ -95,7 +82,7 @@ const AuthenticatedApp = () => {
       <Routes location={committedLocation}>
         <Route element={<PageTransition />}>
           <Route element={<TenantRouteGuard />}>
-            <Route path="/" element={<HomeRouter />} />
+            <Route path="/" element={<Home />} />
           <Route path="/services" element={<Services />} />
           <Route path="/membership" element={<VdsGold />} />
 
@@ -126,19 +113,6 @@ const AuthenticatedApp = () => {
           <Route path="/partner-login" element={<FeatureGate feature="partner_engine"><PartnerLogin /></FeatureGate>} />
           <Route path="/partner-setup" element={<FeatureGate feature="partner_engine"><PartnerSetup /></FeatureGate>} />
           <Route path="/care-guide/:key" element={<CareGuide />} />
-          <Route path="/onboarding" element={<OnboardingWizard />} />
-          <Route path="/era-console" element={<EraConsole />} />
-          <Route path="/era-admin" element={<EraAdminPortal />} />
-          <Route path="/era-register" element={<EraRegister />} />
-          <Route path="/era-login" element={<EraLogin />} />
-          <Route path="/era-portal" element={<EraPortal />} />
-          <Route path="/era-platform" element={<EraPlatformPage />} />
-          <Route path="/era-results" element={<EraResultsPage />} />
-          <Route path="/era-pricing" element={<EraPricingPage />} />
-          <Route path="/era-who-for" element={<EraWhoForPage />} />
-          <Route path="/era-demo" element={<EraDemo />} />
-          <Route path="/era-home" element={<EraHome />} />
-          <Route path="/sso" element={<SsoHandoff />} />
           <Route path="/:code" element={<FeatureGate feature="partner_engine"><PartnerRedirect /></FeatureGate>} />
             <Route path="*" element={<PageNotFound />} />
           </Route>

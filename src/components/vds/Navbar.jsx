@@ -17,21 +17,14 @@ export default function Navbar() {
   const plan = useMembershipPlan();
   const { hasFeature } = usePlanFeatures();
 
-  const isEra = config?.business_id === 'era_systems';
-  const navLinks = isEra
-    ? [
-        { label: 'HOME', path: '/' },
-        { label: 'PRICING', path: '/pricing' },
-        { label: 'FAQ', path: '/faq' },
-      ]
-    : [
-        { label: 'HOME', path: '/' },
-        { label: 'SERVICES', path: '/services' },
-        { label: 'QUOTE & BOOK', path: '/book' },
-        { label: 'GALLERY', path: '/gallery' },
-        { label: 'FAQ', path: '/faq' },
-        { label: (plan.short_label || 'VDS Gold').toUpperCase(), path: '/membership', gold: true },
-      ];
+  const navLinks = [
+    { label: 'HOME', path: '/' },
+    { label: 'SERVICES', path: '/services' },
+    { label: 'QUOTE & BOOK', path: '/book' },
+    { label: 'GALLERY', path: '/gallery' },
+    { label: 'FAQ', path: '/faq' },
+    { label: (plan.short_label || 'VDS Gold').toUpperCase(), path: '/membership', gold: true },
+  ];
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -78,23 +71,13 @@ export default function Navbar() {
 
         {/* Right */}
         <div className="hidden lg:flex items-center gap-4">
-          {!isEra && (
-            <a
-              href="sms:+14709446485"
-              className="flex items-center gap-2 border border-gold/40 text-gold px-4 py-2 text-xs font-mono-tech tracking-widest rounded-sm hover:bg-gold hover:text-obsidian transition-colors duration-200"
-            >
-              ✎ TEXT US
-            </a>
-          )}
-          {isEra && (
-            <Link
-              to="/era-register"
-              className="flex items-center gap-2 bg-gold text-obsidian px-4 py-2 text-xs font-mono-tech tracking-widest rounded-sm hover:bg-gold-light transition-colors duration-200"
-            >
-              GET STARTED
-            </Link>
-          )}
-          {!isEra && hasFeature('member_portal') && (
+          <a
+            href="sms:+14709446485"
+            className="flex items-center gap-2 border border-gold/40 text-gold px-4 py-2 text-xs font-mono-tech tracking-widest rounded-sm hover:bg-gold hover:text-obsidian transition-colors duration-200"
+          >
+            ✎ TEXT US
+          </a>
+          {hasFeature('member_portal') && (
             isLoggedIn ? (
               <Link
                 to="/member-dashboard"
@@ -143,23 +126,13 @@ export default function Navbar() {
                 {link.label}
               </Link>
             ))}
-            {isEra && (
-              <Link
-                to="/era-register"
-                className="text-sm font-mono-tech tracking-widest text-obsidian bg-gold px-4 py-3 text-center rounded-sm"
-              >
-                GET STARTED
-              </Link>
-            )}
-            {!isEra && (
-              <a
-                href="sms:+14709446485"
-                className="text-sm font-mono-tech tracking-widest text-gold border border-gold/40 px-4 py-3 text-center rounded-sm"
-              >
-                ✎ TEXT US
-              </a>
-            )}
-            {!isEra && hasFeature('member_portal') && (
+            <a
+              href="sms:+14709446485"
+              className="text-sm font-mono-tech tracking-widest text-gold border border-gold/40 px-4 py-3 text-center rounded-sm"
+            >
+              ✎ TEXT US
+            </a>
+            {hasFeature('member_portal') && (
               isLoggedIn ? (
                 <Link
                   to="/member-dashboard"

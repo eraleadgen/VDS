@@ -24,7 +24,6 @@ export default function VdsTransitionOverlay({ pathKey, authLoaded, onCloseCompl
   const configLoaded = !!config;
   const logoUrl = config?.logo_url || '';
   const shortName = config?.business_short_name || config?.business_name || '';
-  const isEra = config?.business_id === 'era_systems';
   // The VDS gold-flake + ring treatment is exclusive to the VDS tenant. Every other
   // tenant gets a clean branded ring in their own brand color with their own logo —
   // no VDS-specific gold particles.
@@ -102,11 +101,6 @@ export default function VdsTransitionOverlay({ pathKey, authLoaded, onCloseCompl
   if (phase === 'done') return null;
 
   const isOpen = phase === 'opening';
-  // ERA Systems: same ring + particles design as VDS, but with green particles
-  // and the ERA logo instead of gold and the VDS logo.
-  const ERA_LOGO_URL = 'https://media.base44.com/images/public/6a191df337222815cd0b1f5e/b68e16deb_ERALogo-Photoroom.png';
-  const ERA_PALETTE = ['#10B981', '#34D399', '#10B981', '#34D399', '#10B981', '#34D399'];
-
   // Reveal circle: grows outward from the center of the screen (around the VDS logo /
   // loading ring) until the whole page is uncovered. Implemented as an SVG mask — white
   // keeps the black field, the black circle erases it (reveals the page). On navigation it
@@ -131,13 +125,13 @@ export default function VdsTransitionOverlay({ pathKey, authLoaded, onCloseCompl
             />
           </mask>
         </defs>
-        <rect x={0} y={0} width={w} height={h} fill={isEra ? '#000000' : 'rgb(var(--obsidian))'} mask="url(#vdsPinchReveal)" />
+        <rect x={0} y={0} width={w} height={h} fill="rgb(var(--obsidian))" mask="url(#vdsPinchReveal)" />
       </svg>
 
       {/* Gold-flake particles — VDS tenant only. Other tenants get a clean branded
           ring without the VDS-specific gold flakes. Masked out of the ring's interior
           so that stays pure black. Fades out quickly on open. */}
-      {configLoaded && (isVds || isEra) && (
+      {configLoaded && isVds && (
         <motion.div
           aria-hidden
           className="absolute inset-0"
@@ -149,7 +143,7 @@ export default function VdsTransitionOverlay({ pathKey, authLoaded, onCloseCompl
           animate={{ opacity: isOpen ? 0 : 1 }}
           transition={{ duration: 0.35, ease: 'easeOut' }}
         >
-          <GoldParticles count={32} palette={isEra ? ERA_PALETTE : undefined} />
+          <GoldParticles count={32} />
         </motion.div>
       )}
 
@@ -163,14 +157,14 @@ export default function VdsTransitionOverlay({ pathKey, authLoaded, onCloseCompl
             aria-hidden
             className="absolute inset-0 rounded-full vds-spin"
             style={{
-              border: configLoaded ? (isEra ? '2px solid rgba(16,185,129,0.12)' : '2px solid rgb(var(--gold) / 0.12)') : '2px solid transparent',
-              borderTopColor: configLoaded ? (isEra ? '#10B981' : 'rgb(var(--gold))') : 'transparent',
+              border: configLoaded ? '2px solid rgb(var(--gold) / 0.12)' : '2px solid transparent',
+              borderTopColor: configLoaded ? 'rgb(var(--gold))' : 'transparent',
             }}
             initial={{ opacity: 1 }}
             animate={{ opacity: phase === 'opening' ? 0 : 1 }}
             transition={{ duration: phase === 'opening' ? 0.95 : 0, ease: 'easeOut' }}
           />
-          {configLoaded && (logoUrl || isEra ? (
+          {configLoaded && (logoUrl ? (
             // The logo is painted as a background on a plain div, never an <img>: an image
             // element can flash its alt/broken-image box (a blue-ish rectangle) while the
             // source loads or swaps, which showed up as a box around the logo at the end of
@@ -182,7 +176,7 @@ export default function VdsTransitionOverlay({ pathKey, authLoaded, onCloseCompl
               transition={{ duration: 0.4, ease: 'easeOut', delay: phase === 'opening' ? 0.05 : 0 }}
               className="relative w-[140px] h-[140px] select-none bg-contain bg-center bg-no-repeat"
               style={{
-                backgroundImage: `url("${isEra && !logoUrl ? ERA_LOGO_URL : logoUrl}")`,
+                backgroundImage: `url("${logoUrl}")`,
                 willChange: 'opacity, transform',
               }}
             />
@@ -192,7 +186,7 @@ export default function VdsTransitionOverlay({ pathKey, authLoaded, onCloseCompl
               animate={{ opacity: phase === 'opening' ? 0 : 1, filter: `blur(${phase === 'opening' ? 14 : 0}px)` }}
               transition={{ duration: 0.4, ease: 'easeOut', delay: phase === 'opening' ? 0.05 : 0 }}
               className="relative text-3xl font-grotesk font-bold tracking-widest select-none"
-              style={{ color: isEra ? '#10B981' : 'rgb(var(--gold))' }}
+              style={{ color: 'rgb(var(--gold))' }}
             >
               {shortName.slice(0, 4).toUpperCase()}
             </motion.span>
