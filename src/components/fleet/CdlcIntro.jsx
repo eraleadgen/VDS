@@ -1,29 +1,41 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 
-// Crème de la Crème's own logo is the loading screen. It settles onto black over a soft gold
-// glow, then dissolves straight into the finished portal — the veil only lifts once the fleet
-// data is actually ready, so there is never a second loader flashing behind it.
+// Crème de la Crème's own logo is the loading screen. It sits on solid black, then the whole
+// veil dissolves straight into the finished portal — the veil only lifts once the fleet data is
+// actually ready, so there is never a second loader flashing behind it.
+//
+// Deliberately calm: nothing behind the mark moves (no pulsing glow, no scaling, no blurred
+// animation) and the mark is fully decoded before it is shown. The only motion is one clean
+// opacity dissolve, which is what keeps this screen smooth on every device.
 const LOGO = 'https://imagedelivery.net/xaKlCos5cTg_1RWzIu_h-A/dd59575d-0db1-44a0-a2ab-f5d256743600/publicContain';
-const MIN_HOLD_MS = 1700;
+const MIN_HOLD_MS = 1500;
 const MAX_WAIT_MS = 5000;
-const EXIT_S = 1.05;
+const EXIT_S = 0.8;
 const EASE = [0.4, 0, 0.2, 1];
-
-// One continuous veil — no band edges. Faint enough at the top that the hero photograph is
-// already there behind it, so the reveal is a dissolve rather than a curtain being pulled.
-const VEIL =
-  'linear-gradient(to bottom, rgba(10,11,13,0.72) 0%, rgba(10,11,13,0.9) 42%, rgba(10,11,13,0.97) 72%, rgba(10,11,13,0.99) 100%)';
 
 export default function CdlcIntro({ ready = true, onDone }) {
   const [exiting, setExiting] = useState(false);
   const [gone, setGone] = useState(false);
+  const [logoReady, setLogoReady] = useState(false);
   const mountedAt = useRef(Date.now());
   const onDoneRef = useRef(onDone);
   useEffect(() => { onDoneRef.current = onDone; }, [onDone]);
 
+  // Decode the wordmark before it is painted, so it never pops in or shifts the line beneath it.
+  useEffect(() => {
+    let alive = true;
+    const img = new Image();
+    const show = () => { if (alive) setLogoReady(true); };
+    img.onload = show;
+    img.onerror = show;
+    img.src = LOGO;
+    if (img.decode) img.decode().then(show).catch(show);
+    return () => { alive = false; };
+  }, []);
+
   // Lift only when the portal is ready AND the mark has had its moment — never on a bare timer,
-  // which is what put a loading spinner on screen after the intro had already finished.
+  // which is what once left a spinner on screen after the intro had already finished.
   useEffect(() => {
     if (exiting) return;
     const elapsed = Date.now() - mountedAt.current;
@@ -44,7 +56,7 @@ export default function CdlcIntro({ ready = true, onDone }) {
   useEffect(() => {
     if (!exiting) return;
     onDoneRef.current?.();
-    const t = setTimeout(() => setGone(true), EXIT_S * 1000);
+    const t = setTimeout(() => setGone(true), EXIT_S * 1000 + 60);
     return () => clearTimeout(t);
   }, [exiting]);
 
@@ -53,65 +65,52 @@ export default function CdlcIntro({ ready = true, onDone }) {
   return (
     <motion.div
       aria-hidden
-      className="pointer-events-none fixed inset-0 z-[110] flex items-center justify-center overflow-hidden"
+      className="pointer-events-none fixed inset-0 z-[110] flex items-center justify-center overflow-hidden bg-obsidian"
       initial={{ opacity: 1 }}
       animate={{ opacity: exiting ? 0 : 1 }}
       transition={{ duration: EXIT_S, ease: EASE }}
+      style={{ willChange: 'opacity' }}
     >
-      {/* The veil itself fades in, so the very first frame is the photograph rather than a wall. */}
-      <motion.div
+      {/* A single still wash of gold behind the mark. Static on purpose — no animated blur or
+          scaling, which is what read as stuttering on the previous version. */}
+      <div
         className="absolute inset-0"
-        style={{ background: VEIL }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.8, ease: 'easeOut' }}
+        style={{
+          background:
+            'radial-gradient(circle at 50% 46%, rgba(197,160,99,0.10) 0%, rgba(197,160,99,0.04) 26%, rgba(10,11,13,0) 46%)',
+        }}
       />
 
-      {/* Soft gold light behind the mark — the only thing that moves while the intro holds. */}
-      <motion.div
-        className="absolute left-1/2 top-1/2 h-[320px] w-[320px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cdlc-gold/12 blur-[110px]"
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 1.8, ease: 'easeOut' }}
-      />
-
-      <motion.div
-        className="relative flex flex-col items-center px-8"
-        animate={exiting ? { opacity: 0, y: -12, scale: 1.02 } : { opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: EXIT_S * 0.8, ease: 'easeInOut' }}
-      >
-        {/* Their logo sits on a black plate, so screen blending drops it onto the dark ground.
-            The box is reserved at a fixed size: the wordmark never nudges the line beneath it
-            while it decodes. */}
-        <div className="flex h-[70px] w-[240px] items-center justify-center sm:h-[84px] sm:w-[280px]">
-          <motion.img
+      <div className="relative flex flex-col items-center px-8">
+        {/* Fixed box: the wordmark never nudges the line beneath it while it decodes. */}
+        <div className="flex h-[92px] w-[316px] items-center justify-center sm:h-[108px] sm:w-[370px]">
+          <img
             src={LOGO}
             alt="Crème de la Crème Exotics"
-            initial={{ opacity: 0, scale: 0.985 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.45, ease: 'easeOut' }}
-            className="block h-full w-full object-contain mix-blend-screen"
+            className={`block h-full w-full object-contain mix-blend-screen transition-opacity duration-500 ease-out ${
+              logoReady ? 'opacity-100' : 'opacity-0'
+            }`}
           />
         </div>
 
-        <div className="mt-4 flex w-fit flex-col items-center">
+        <div className="mt-5 flex w-fit flex-col items-center">
           <motion.p
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3, duration: 0.5, ease: 'easeOut' }}
-            className="font-mono-tech text-[8px] uppercase tracking-[0.46em] text-white/55"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.25, duration: 0.5, ease: 'easeOut' }}
+            className="font-mono-tech text-[8.5px] uppercase tracking-[0.46em] text-white/55"
           >
             Fleet Portal
           </motion.p>
 
           <motion.span
-            className="mt-3 block h-px w-[120px] origin-center bg-cdlc-gold/45"
+            className="mt-3 block h-px w-[130px] origin-center bg-cdlc-gold/45"
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
-            transition={{ delay: 0.42, duration: 0.6, ease: 'easeOut' }}
+            transition={{ delay: 0.3, duration: 0.55, ease: 'easeOut' }}
           />
         </div>
-      </motion.div>
+      </div>
     </motion.div>
   );
 }

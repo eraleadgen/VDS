@@ -29,10 +29,10 @@ export default function CdlcHero({ perCar = 200 }) {
         {/* A dark band behind the lockup so the logo's screen blend reads on the photograph. */}
         <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-obsidian/90 via-obsidian/50 to-transparent" />
 
-        <div className="absolute inset-x-0 top-0 px-6">
+        <div className="absolute inset-x-0 top-0 px-6 pt-4 sm:pt-6">
           <div className="flex justify-center">
             {/* Fixed box: the wordmark never nudges the layout while it decodes. */}
-            <div className="flex h-[58px] w-[200px] items-center justify-center sm:h-[68px] sm:w-[240px]">
+            <div className="flex h-[80px] w-[274px] items-center justify-center sm:h-[100px] sm:w-[343px]">
               <img
                 src={LOGO}
                 alt="Crème de la Crème Exotics"
