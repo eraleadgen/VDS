@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 // whole hero in one motion — and keeps the logo's screen blend intact, since an animated
 // (transformed or faded) wrapper would trap the blend and show its black plate over the photo.
 const LOGO = 'https://imagedelivery.net/xaKlCos5cTg_1RWzIu_h-A/dd59575d-0db1-44a0-a2ab-f5d256743600/publicContain';
-const HERO = 'https://imagedelivery.net/xaKlCos5cTg_1RWzIu_h-A/3a839c64-ff3f-4d1a-9504-bf2b6045d500/public';
+const HERO = 'https://media.base44.com/images/public/6a191df337222815cd0b1f5e/1e17ca12ce12c9a16418a51858eab523_generated_3805ff91.png';
 
 export default function CdlcHero({ perCar = 200 }) {
   // Decode the photograph while the veil is still up, so the reveal never pops.
@@ -23,7 +23,7 @@ export default function CdlcHero({ perCar = 200 }) {
           alt=""
           aria-hidden="true"
           decoding="async"
-          className="absolute inset-0 h-full w-full scale-[1.1] -translate-x-[4%] object-cover object-center"
+          className="absolute inset-0 h-full w-full object-cover object-center"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-obsidian/70 via-obsidian/10 to-obsidian" />
         {/* A dark band behind the lockup so the logo's screen blend reads on the photograph. */}
