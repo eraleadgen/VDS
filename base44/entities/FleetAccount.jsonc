@@ -31,7 +31,14 @@
     },
     "service_address": {
       "type": "string",
-      "description": "Where the fleet's cars are detailed \u2014 used as the service address on every booking."
+      "description": "Default place the fleet's cars are detailed. Mirrors the first entry of service_addresses; kept for bookings and older code that read a single address."
+    },
+    "service_addresses": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Every place this fleet keeps cars (e.g. two lots). The portal shows them as a picker on each booking, so the owner chooses which location that detail is for."
     },
     "per_car_price": {
       "type": "number",

@@ -50,6 +50,15 @@ async function loadVehicles(base44, accountId) {
   return active.map((v) => ({ ...v, washes: counts[v.id] || 0 }));
 }
 
+// Every place the fleet keeps cars: the saved list, plus the default address if it predates it.
+function savedAddresses(account) {
+  const list = Array.isArray(account.service_addresses) ? account.service_addresses : [];
+  const all = [...list, account.service_address]
+    .map((a) => String(a || '').trim())
+    .filter(Boolean);
+  return [...new Set(all)];
+}
+
 function view(account, vehicles, billing, preview) {
   const enrolled = vehicles.filter((v) => v.is_enrolled !== false);
   const perCar = account.per_car_price || PER_CAR_PRICE;
@@ -61,6 +70,7 @@ function view(account, vehicles, billing, preview) {
       owner_email: account.owner_email || '',
       phone: account.phone || '',
       address: account.service_address || '',
+      addresses: savedAddresses(account),
       per_car_price: perCar,
       subscription_status: account.subscription_status || 'none',
       has_subscription: !!account.stripe_subscription_id,
@@ -170,8 +180,10 @@ async function book(base44, account, vehicles, data) {
   const car = vehicles.find((v) => v.id === data.vehicle_id);
   if (!car) return { error: 'Choose one of your cars.' };
   if (!data.date || !data.time) return { error: 'Choose a date and time.' };
-  if (!account.phone || !account.service_address) {
-    return { error: 'Add your phone and service address before booking.' };
+  // He picks which location this detail is for, so a fleet with two lots books the right one.
+  const address = String(data.address || account.service_address || '').trim();
+  if (!account.phone || !address) {
+    return { error: 'Add your phone and a service address before booking.' };
   }
 
   const info = [car.year, car.make, car.model].filter(Boolean).join(' ') || 'Fleet vehicle';
@@ -181,7 +193,7 @@ async function book(base44, account, vehicles, data) {
     name: account.owner_name || account.brand_name,
     phone: account.phone,
     email: account.owner_email || '',
-    address: account.service_address,
+    address,
     service_type: 'full_detail',
     vehicle_type: CLASS_TO_GROUP[car.vehicle_classification] || 'sedan_coupe',
     vehicle_info: info,
@@ -207,6 +219,20 @@ async function book(base44, account, vehicles, data) {
       });
     } catch (e) {
       console.error('fleetPortal zero price failed:', e.message);
+    }
+  }
+
+  // A location he typed for the first time becomes a saved choice for the next booking.
+  const known = savedAddresses(account);
+  if (!known.includes(address)) {
+    try {
+      const list = [...known, address].slice(0, 8);
+      await base44.asServiceRole.entities.FleetAccount.update(account.id, {
+        service_addresses: list,
+        service_address: list[0],
+      });
+    } catch (e) {
+      console.error('fleetPortal saving new address failed:', e.message);
     }
   }
 
@@ -267,7 +293,14 @@ Deno.serve(async (req) => {
       const patch = {};
       if (typeof body.owner_name === 'string') patch.owner_name = body.owner_name.trim().slice(0, 120);
       if (typeof body.phone === 'string') patch.phone = body.phone.trim().slice(0, 40);
-      if (typeof body.address === 'string') patch.service_address = body.address.trim().slice(0, 300);
+      if (Array.isArray(body.addresses)) {
+        // The first saved location stays the default; bookings still pick one explicitly.
+        const list = [...new Set(
+          body.addresses.map((a) => String(a || '').trim().slice(0, 300)).filter(Boolean),
+        )].slice(0, 8);
+        patch.service_addresses = list;
+        patch.service_address = list[0] || '';
+      }
       account = await base44.asServiceRole.entities.FleetAccount.update(account.id, patch);
       return Response.json(view(account, await loadVehicles(base44, account.id)));
     }

@@ -71,15 +71,39 @@ export default function CdlcIntro({ ready = true, onDone }) {
       transition={{ duration: EXIT_S, ease: EASE }}
       style={{ willChange: 'opacity' }}
     >
-      {/* A single still wash of gold behind the mark. Static on purpose — no animated blur or
-          scaling, which is what read as stuttering on the previous version. */}
+      {/* Still, layered light behind the mark: a warm halo with many gentle stops so it has no
+          visible rings, a soft key light above it, and a vignette that keeps the edges black.
+          Static on purpose — no animated blur or scaling, which read as stuttering before. */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 50% 46%, rgba(197,160,99,0.10) 0%, rgba(197,160,99,0.04) 26%, rgba(10,11,13,0) 46%)',
+            'radial-gradient(58% 42% at 50% 44%, rgba(197,160,99,0.155) 0%, rgba(197,160,99,0.115) 16%, rgba(197,160,99,0.072) 30%, rgba(197,160,99,0.040) 44%, rgba(197,160,99,0.019) 58%, rgba(197,160,99,0.007) 72%, rgba(197,160,99,0) 88%)',
         }}
       />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(120% 78% at 50% -10%, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.022) 28%, rgba(255,255,255,0.006) 52%, rgba(255,255,255,0) 72%)',
+        }}
+      />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(6,7,9,0.85) 0%, rgba(10,11,13,0) 26%, rgba(10,11,13,0) 72%, rgba(6,7,9,0.9) 100%)',
+        }}
+      />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(130% 110% at 50% 50%, rgba(0,0,0,0) 34%, rgba(0,0,0,0.22) 62%, rgba(0,0,0,0.58) 100%)',
+        }}
+      />
+      {/* A whisper of grain, which is what stops a large soft gradient from banding on screen. */}
+      <div className="era-noise absolute inset-0" />
 
       <div className="relative flex flex-col items-center px-8">
         {/* Fixed box: the wordmark never nudges the line beneath it while it decodes. */}

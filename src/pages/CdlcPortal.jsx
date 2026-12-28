@@ -167,7 +167,12 @@ export default function CdlcPortal() {
                   <FleetDetails account={data.account} busy={busyOrLocked} onAction={act} />
                 </div>
 
-                <FleetBooking vehicles={enrolled} busy={busyOrLocked} onAction={act} />
+                <FleetBooking
+                  vehicles={enrolled}
+                  addresses={data.addresses || []}
+                  busy={busyOrLocked}
+                  onAction={act}
+                />
               </div>
             )}
           </motion.div>
