@@ -31,7 +31,23 @@ async function loadVehicles(base44, accountId) {
   const rows = await base44.asServiceRole.entities.FleetVehicle.filter(
     { fleet_account_id: accountId }, 'created_date', 100,
   );
-  return (rows || []).filter((v) => v.status !== 'removed');
+  const active = (rows || []).filter((v) => v.status !== 'removed');
+  if (!active.length) return active;
+
+  // Each car's wash count comes from the jobs booked for it — cancelled ones never count.
+  const counts = {};
+  try {
+    const jobs = await base44.asServiceRole.entities.Job.filter(
+      { fleet_vehicle_id: { $in: active.map((v) => v.id) } }, '-created_date', 500,
+    );
+    for (const job of jobs || []) {
+      if (job.status === 'cancelled') continue;
+      counts[job.fleet_vehicle_id] = (counts[job.fleet_vehicle_id] || 0) + 1;
+    }
+  } catch (e) {
+    console.error('fleetPortal wash count failed:', e.message);
+  }
+  return active.map((v) => ({ ...v, washes: counts[v.id] || 0 }));
 }
 
 function view(account, vehicles, billing, preview) {
@@ -57,6 +73,7 @@ function view(account, vehicles, billing, preview) {
       nickname: v.nickname || '',
       classification: v.vehicle_classification || 'coupe',
       enrolled: v.is_enrolled !== false,
+      washes: v.washes || 0,
     })),
     enrolled_count: enrolled.length,
     monthly_total: enrolled.length * perCar,
@@ -186,6 +203,7 @@ async function book(base44, account, vehicles, data) {
         estimated_price: 0,
         final_price: 0,
         business_id: BUSINESS_ID,
+        fleet_vehicle_id: car.id,
       });
     } catch (e) {
       console.error('fleetPortal zero price failed:', e.message);

@@ -70,7 +70,7 @@ export default function FleetGarage({ vehicles, perCar, onAction, busy }) {
           </button>
 
           <ul className="mt-3 divide-y divide-white/10 border-t border-white/10">
-            {vehicles.map((v, i) => (
+            {vehicles.map((v) => (
               <li key={v.id} className="flex items-center gap-3 py-3.5">
                 <button
                   type="button"
@@ -99,8 +99,13 @@ export default function FleetGarage({ vehicles, perCar, onAction, busy }) {
                   </p>
                 </div>
 
-                <span className="shrink-0 font-mono-tech text-[8px] tracking-[0.18em] text-white/20">
-                  {String(i + 1).padStart(2, '0')}
+                <span className="shrink-0 text-right" title="Washes this car has had">
+                  <span className="block font-grotesk text-[14px] leading-none text-white/75">
+                    {v.washes || 0}
+                  </span>
+                  <span className="mt-1 block font-mono-tech text-[7px] uppercase leading-none tracking-[0.14em] text-white/25">
+                    {v.washes === 1 ? 'wash' : 'washes'}
+                  </span>
                 </span>
 
                 <button

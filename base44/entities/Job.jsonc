@@ -28,6 +28,10 @@
       "type": "string",
       "description": "MemberVehicle entity ID"
     },
+    "fleet_vehicle_id": {
+      "type": "string",
+      "description": "FleetVehicle entity ID when this job was booked from a fleet partner's VDS Gold portal. Links the wash to the exact car so the portal can count each car's washes."
+    },
     "vehicle_info": {
       "type": "string",
       "description": "Denormalized: year make model (+ color)"
