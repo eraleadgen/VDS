@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Loader2, ArrowRight } from 'lucide-react';
+import FleetFirstTime from '@/components/fleet/FleetFirstTime';
 
 const inputClass =
   'w-full border-b border-white/15 bg-transparent py-2.5 text-[15px] text-white placeholder:text-white/20 outline-none transition-colors focus:border-cdlc-gold';
@@ -13,6 +14,11 @@ export default function FleetSignIn({ onSignedIn }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [mode, setMode] = useState('signin');
+
+  if (mode === 'create') {
+    return <FleetFirstTime onSignedIn={onSignedIn} onBack={() => setMode('signin')} />;
+  }
 
   const submit = async (e) => {
     e.preventDefault();
@@ -85,6 +91,22 @@ export default function FleetSignIn({ onSignedIn }) {
           {!busy && <ArrowRight size={13} />}
         </button>
       </form>
+
+      <div className="mt-6 flex flex-col items-center gap-2.5 border-t border-white/10 pt-4">
+        <button
+          type="button"
+          onClick={() => setMode('create')}
+          className="font-mono-tech text-[8.5px] uppercase tracking-[0.2em] text-cdlc-gold transition-opacity hover:opacity-80"
+        >
+          First time here? Create your password
+        </button>
+        <a
+          href="/forgot-password"
+          className="font-mono-tech text-[8.5px] uppercase tracking-[0.2em] text-white/30 transition-colors hover:text-white/60"
+        >
+          Forgot your password?
+        </a>
+      </div>
     </div>
   );
 }
