@@ -121,10 +121,10 @@ export default function SettingsTab() {
                 <input type="radio" checked={settings?.email_mode === 'shared'} onChange={setShared} className="mt-1 accent-gold" />
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="font-grotesk text-vapor">Use ERA Systems shared domain</span>
+                    <span className="font-grotesk text-vapor">Use the shared sending domain</span>
                     <span className="text-xs bg-gold/20 text-gold px-1.5 py-0.5 rounded font-mono-tech">RECOMMENDED</span>
                   </div>
-                  <p className="text-vapor/50 text-sm">No DNS setup required. Emails are sent as <span className="text-vapor/70">{settings?.business_name || 'Your Business'} &lt;noreply@erasystems.com&gt;</span>. Your clients see your business name as the sender.</p>
+                  <p className="text-vapor/50 text-sm">No DNS setup required. Emails are sent from our shared sending domain with <span className="text-vapor/70">{settings?.business_name || 'Your Business'}</span> as the sender name, so clients see your business.</p>
                 </div>
               </div>
             </div>

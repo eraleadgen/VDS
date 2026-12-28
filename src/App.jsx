@@ -45,7 +45,6 @@ import PartnerRedirect from './pages/PartnerRedirect';
 import CareGuide from './pages/CareGuide';
 import ChatWidget from '@/components/chat/ChatWidget';
 import FeatureGate from '@/components/FeatureGate';
-import TenantRouteGuard from '@/components/TenantRouteGuard';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
@@ -81,8 +80,7 @@ const AuthenticatedApp = () => {
     content = (
       <Routes location={committedLocation}>
         <Route element={<PageTransition />}>
-          <Route element={<TenantRouteGuard />}>
-            <Route path="/" element={<Home />} />
+          <Route path="/" element={<Home />} />
           <Route path="/services" element={<Services />} />
           <Route path="/membership" element={<VdsGold />} />
 
@@ -114,8 +112,7 @@ const AuthenticatedApp = () => {
           <Route path="/partner-setup" element={<FeatureGate feature="partner_engine"><PartnerSetup /></FeatureGate>} />
           <Route path="/care-guide/:key" element={<CareGuide />} />
           <Route path="/:code" element={<FeatureGate feature="partner_engine"><PartnerRedirect /></FeatureGate>} />
-            <Route path="*" element={<PageNotFound />} />
-          </Route>
+          <Route path="*" element={<PageNotFound />} />
         </Route>
       </Routes>
     );

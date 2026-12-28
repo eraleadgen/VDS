@@ -159,7 +159,7 @@ export default function BrandingSection({ settings, onSaved }) {
               </div>
             ))}
           </div>
-          <p className="text-vapor/40 text-xs mt-2">Applied as CSS variables across your entire site. Leave blank to keep the default ERA theme.</p>
+          <p className="text-vapor/40 text-xs mt-2">Applied as CSS variables across your entire site. Leave blank to keep the default theme.</p>
         </div>
 
         <Button onClick={save} disabled={saving} className="bg-gold text-obsidian hover:bg-gold-light font-grotesk">

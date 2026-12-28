@@ -29,8 +29,7 @@ export default function DomainSection() {
         setDomainInput(r.custom_domain || '');
         if (r.domain_status === 'pending' && r.custom_domain && r.domain_verification_token) {
           setDomainRecords([
-            { type: 'TXT', host: `_era-verify.${r.custom_domain}`, value: r.domain_verification_token, description: 'Verification record' },
-            { type: 'CNAME', host: r.custom_domain, value: 'eraleadgen.com', description: 'Points to ERA Systems' },
+            { type: 'TXT', host: `_verify.${r.custom_domain}`, value: r.domain_verification_token, description: 'Verification record' },
           ]);
         }
       }

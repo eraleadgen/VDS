@@ -103,7 +103,7 @@ export default function CdlcIntro({ ready = true, onDone }) {
         }}
       />
       {/* A whisper of grain, which is what stops a large soft gradient from banding on screen. */}
-      <div className="era-noise absolute inset-0" />
+      <div className="grain-noise absolute inset-0" />
 
       <div className="relative flex flex-col items-center px-8">
         {/* Fixed box: the wordmark never nudges the line beneath it while it decodes. */}

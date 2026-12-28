@@ -36,7 +36,7 @@ export default function ChatWidget() {
 
   // Hide on admin/specialist/partner portal pages and ERA account/auth pages —
   // chat is for storefront customers only, not transactional SaaS flows.
-  if (['/admin', '/specialist', '/partner', '/onboarding', '/era-'].some(p => location.pathname.startsWith(p))) return null;
+  if (['/admin', '/specialist', '/partner'].some(p => location.pathname.startsWith(p))) return null;
 
   const handleOpen = () => {
     setOpen(true);

@@ -16,8 +16,8 @@ import { base44 } from '@/api/base44Client';
 export default function CareGuides({ compact = false, onAction, from = 'member' }) {
   // The Partner Network guide is internal — only shown to admin, specialist, and partner portals.
   const baseGuides = from === 'member' ? CARE_GUIDES.filter((g) => g.key !== 'partner_network') : CARE_GUIDES;
-  // Admin-only: the ERA Core + VDS Mobile Project Overview appears as a selectable resource
-  // option in the admin portal's Resource Center, alongside the care guides.
+  // Admin-only: the platform Project Overview appears as a selectable resource option
+  // in the admin portal's Resource Center, alongside the care guides.
   const projectOverviewOption = { key: 'project_overview', title: 'Project Overview' };
   const guides = compact && from === 'admin' ? [...baseGuides, projectOverviewOption] : baseGuides;
   const [active, setActive] = useState(guides[0].key);
@@ -50,7 +50,7 @@ export default function CareGuides({ compact = false, onAction, from = 'member' 
       const html = await fetchProjectOverviewHtml();
       const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
       const a = document.createElement('a');
-      a.href = url; a.download = 'ERA-Core-1.0-VDS-Mobile-Project-Overview.html';
+      a.href = url; a.download = 'VDS-Platform-Project-Overview.html';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       setPoStatus('Download started ✓');
