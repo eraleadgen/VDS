@@ -16,6 +16,7 @@ export default function FleetDetails({ account, busy, onAction }) {
   const [addresses, setAddresses] = useState(account.addresses || []);
   const [draft, setDraft] = useState('');
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     setForm({
@@ -27,6 +28,7 @@ export default function FleetDetails({ account, busy, onAction }) {
 
   const set = (k) => (e) => {
     setSaved(false);
+    setError('');
     setForm((f) => ({ ...f, [k]: e.target.value }));
   };
 
@@ -45,8 +47,17 @@ export default function FleetDetails({ account, busy, onAction }) {
 
   const save = async (e) => {
     e.preventDefault();
-    const res = await onAction({ action: 'save_details', ...form, addresses });
-    if (!res?.error) setSaved(true);
+    const owner_name = form.owner_name.trim();
+    const phone = form.phone.trim();
+    // Every booking and its confirmation carries these, so they cannot be left blank.
+    if (!owner_name || !phone || addresses.length === 0) {
+      setError('Add your name, phone and at least one location — every booking carries them.');
+      return;
+    }
+    setError('');
+    const res = await onAction({ action: 'save_details', owner_name, phone, addresses });
+    if (res?.error) setError(res.error);
+    else setSaved(true);
   };
 
   return (
@@ -64,16 +75,22 @@ export default function FleetDetails({ account, busy, onAction }) {
       <form onSubmit={save}>
         <div className="space-y-5">
           <div>
-            <label className={labelClass} htmlFor="fleet-name">Name</label>
-            <input id="fleet-name" value={form.owner_name} onChange={set('owner_name')} autoComplete="name" placeholder="Your name" className={inputClass} />
+            <label className={labelClass} htmlFor="fleet-name">
+              Name <span className="text-cdlc-gold">*</span>
+            </label>
+            <input id="fleet-name" value={form.owner_name} onChange={set('owner_name')} autoComplete="name" aria-required="true" placeholder="Your name" className={inputClass} />
           </div>
           <div>
-            <label className={labelClass} htmlFor="fleet-phone">Phone</label>
-            <input id="fleet-phone" value={form.phone} onChange={set('phone')} type="tel" inputMode="tel" autoComplete="tel" placeholder="(000) 000-0000" className={inputClass} />
+            <label className={labelClass} htmlFor="fleet-phone">
+              Phone <span className="text-cdlc-gold">*</span>
+            </label>
+            <input id="fleet-phone" value={form.phone} onChange={set('phone')} type="tel" inputMode="tel" autoComplete="tel" aria-required="true" placeholder="(000) 000-0000" className={inputClass} />
           </div>
 
           <div>
-            <p className={labelClass}>Where the cars are kept</p>
+            <p className={labelClass}>
+              Where the cars are kept <span className="text-cdlc-gold">*</span>
+            </p>
             {addresses.length > 0 && (
               <ul className="mt-3 space-y-2">
                 {addresses.map((a, i) => (
@@ -119,6 +136,8 @@ export default function FleetDetails({ account, busy, onAction }) {
             </div>
           </div>
         </div>
+
+        {error && <p className="mt-4 text-[12px] leading-relaxed text-red-400/80">{error}</p>}
 
         <button
           type="submit"

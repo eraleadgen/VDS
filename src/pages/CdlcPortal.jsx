@@ -162,7 +162,7 @@ export default function CdlcPortal() {
                   onAction={act}
                 />
 
-                <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+                <div className="grid gap-4 lg:grid-cols-2">
                   <FleetGarage
                     vehicles={data.vehicles || []}
                     perCar={data.account.per_car_price}

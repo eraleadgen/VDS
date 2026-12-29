@@ -69,7 +69,8 @@ export default function FleetGarage({ vehicles, perCar, onAction, busy }) {
             {allEnrolled ? 'Remove all from VDS Gold' : 'Select all in VDS Gold'}
           </button>
 
-          <ul className="mt-3 divide-y divide-white/10 border-t border-white/10">
+          {/* Three cars fit; past that the list scrolls in place so the garage never grows. */}
+          <ul className="mt-3 max-h-[186px] divide-y divide-white/10 overflow-y-auto border-t border-white/10 pr-1">
             {vehicles.map((v) => (
               <li key={v.id} className="flex items-center gap-3 py-3.5">
                 <button

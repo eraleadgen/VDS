@@ -4,7 +4,7 @@ export default function FleetSection({ index, title, note, right, tone = 'plain'
   const gold = tone === 'gold';
   return (
     <section
-      className={`relative overflow-hidden border p-5 sm:p-7 ${
+      className={`relative flex h-full flex-col overflow-hidden border p-5 sm:p-7 ${
         gold
           ? 'border-cdlc-gold/35 bg-gradient-to-b from-cdlc-gold/[0.07] via-cdlc-gold/[0.02] to-transparent'
           : 'border-white/10 bg-white/[0.015]'
@@ -34,7 +34,7 @@ export default function FleetSection({ index, title, note, right, tone = 'plain'
         {right}
       </div>
 
-      <div className="mt-5">{children}</div>
+      <div className="mt-5 min-h-0 flex-1">{children}</div>
     </section>
   );
 }
