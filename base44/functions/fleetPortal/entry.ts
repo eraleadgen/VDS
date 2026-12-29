@@ -11,6 +11,7 @@
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.39';
 import Stripe from 'npm:stripe@17.0.0';
+import { loadFleetVehicles as loadVehicles, savedAddresses } from '../../shared/fleetContext.ts';
 
 const BUSINESS_ID = 'vds';
 const PARTNER_CODE = 'cdlc';
@@ -27,37 +28,7 @@ const CLASS_TO_GROUP = {
   other: 'sedan_coupe',
 };
 
-async function loadVehicles(base44, accountId) {
-  const rows = await base44.asServiceRole.entities.FleetVehicle.filter(
-    { fleet_account_id: accountId }, 'created_date', 100,
-  );
-  const active = (rows || []).filter((v) => v.status !== 'removed');
-  if (!active.length) return active;
 
-  // Each car's wash count comes from the jobs booked for it — cancelled ones never count.
-  const counts = {};
-  try {
-    const jobs = await base44.asServiceRole.entities.Job.filter(
-      { fleet_vehicle_id: { $in: active.map((v) => v.id) } }, '-created_date', 500,
-    );
-    for (const job of jobs || []) {
-      if (job.status === 'cancelled') continue;
-      counts[job.fleet_vehicle_id] = (counts[job.fleet_vehicle_id] || 0) + 1;
-    }
-  } catch (e) {
-    console.error('fleetPortal wash count failed:', e.message);
-  }
-  return active.map((v) => ({ ...v, washes: counts[v.id] || 0 }));
-}
-
-// Every place the fleet keeps cars: the saved list, plus the default address if it predates it.
-function savedAddresses(account) {
-  const list = Array.isArray(account.service_addresses) ? account.service_addresses : [];
-  const all = [...list, account.service_address]
-    .map((a) => String(a || '').trim())
-    .filter(Boolean);
-  return [...new Set(all)];
-}
 
 function view(account, vehicles, billing, preview, adminView) {
   const enrolled = vehicles.filter((v) => v.is_enrolled !== false);

@@ -16,6 +16,7 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.39';
 import { loadConfig, formatCatalog, formatConditions, formatHours, formatGold, formatFaq, callOpenAI } from '../../shared/conciergeHelpers.ts';
 import { resolveBusinessIdFromTwilioNumber, logTenantMismatch } from '../../shared/tenantContext.ts';
 import { hasFeature } from '../../shared/planFeatures.ts';
+import { findFleetByPhone, savedAddresses, FLEET_PORTAL_PATH, FLEET_PER_CAR_PRICE } from '../../shared/fleetContext.ts';
 
 // ── Twilio webhook signature validation ────────────────────────────────
 // Twilio signs every inbound webhook with HMAC-SHA256 using TWILIO_AUTH_TOKEN.
@@ -74,7 +75,31 @@ async function validateTwilioSignature(req, body, knownUrl) {
 // Config helpers (loadConfig, formatCatalog, formatConditions, formatHours,
 // formatGold, callOpenAI) imported from shared/conciergeHelpers.ts.
 
-function buildSystemPrompt(cfg, customerCtx) {
+// A fleet client books in his own portal, so his section replaces the retail booking guidance
+// rather than sitting next to it — otherwise Valerie sends him to the standard booking page.
+function buildFleetContext(cfg, fleetCtx) {
+  const { account, cars, addresses } = fleetCtx;
+  const perCar = account.per_car_price || FLEET_PER_CAR_PRICE;
+  const enrolled = cars.filter(c => c.is_enrolled !== false);
+  let website = '';
+  try { website = new URL((cfg.website_links && cfg.website_links.booking_url) || '').origin; } catch (_) {}
+  const carList = cars.map(c => {
+    const info = [c.nickname, [c.year, c.make, c.model].filter(Boolean).join(' ')].filter(Boolean).join(' ');
+    return info + (c.is_enrolled === false ? ' (not enrolled)' : '') + ' — ' + (c.washes || 0) + ' details';
+  });
+  return [
+    '',
+    'FLEET CLIENT — this texter is ' + account.brand_name + ', a fleet partner, not a retail customer:',
+    '- Cars in their garage: ' + (carList.length ? carList.join('; ') : 'none on file yet'),
+    '- Enrolled in VDS Gold: ' + enrolled.length + ' car(s) at $' + perCar + '/car/month — unlimited details on every enrolled car.',
+    '- Service locations: ' + (addresses.join(' | ') || 'none saved yet'),
+    '- They book details for their cars in their own fleet portal: ' + website + FLEET_PORTAL_PATH + ' — send them there, never to the standard booking page.',
+    '- Enrolled cars are covered by their membership: never quote a price for a fleet detail.',
+    '- For garage, enrollment or wash-count questions, use lookup_fleet.',
+  ].join('\n');
+}
+
+function buildSystemPrompt(cfg, customerCtx, fleetCtx) {
   const c = cfg.concierge || {};
   const name = c.name || 'Valerie';
   const persona = c.persona || 'Warm, professional, concise.';
@@ -136,17 +161,20 @@ function buildSystemPrompt(cfg, customerCtx) {
     '- VDS GOLD: You do NOT sign customers up over SMS. Direct them to the signup page (' + ((cfg.website_links && cfg.website_links.gold_signup_url) || 'our website') + ').',
     '- To recognize returning customers, use lookup_customer. The phone is already known to the system — never ask the customer for it.',
     '- For ceramic coatings, paint correction, or "speak to a team member" requests, use specialist_followup — do NOT quote these services.',
+    '- FLEET CLIENTS: when the FLEET CLIENT section is present, use lookup_fleet for garage, enrollment and wash-count questions, and send them to their fleet portal — never to the standard booking page.',
     '- Execute all required tools FIRST, then write your final plain-text reply to the customer.',
     '',
     customerCtx
       ? 'CUSTOMER CONTEXT: Name: ' + customerCtx.name + '; Gold member: ' + (customerCtx.gold ? 'yes' : 'no') + '; Vehicles: ' + (customerCtx.vehicles.length ? customerCtx.vehicles.join(', ') : 'none on file') + '.'
-      : 'CUSTOMER CONTEXT: New customer (no record yet).'
+      : 'CUSTOMER CONTEXT: New customer (no record yet).',
+    fleetCtx ? buildFleetContext(cfg, fleetCtx) : ''
   ].join('\n');
 }
 
 // ── Tool definitions (OpenAI function-calling) ─────────────────────────
 const TOOLS = [
   { type: 'function', function: { name: 'lookup_customer', description: 'Look up an existing customer by phone. Returns name, vehicles, VDS Gold status, and visit history.', parameters: { type: 'object', properties: { phone: { type: 'string' } }, required: ['phone'] } } },
+  { type: 'function', function: { name: 'lookup_fleet', description: "Look up a fleet client's garage: each car, whether it is enrolled in VDS Gold, how many details it has had, their saved locations and their portal link.", parameters: { type: 'object', properties: { phone: { type: 'string' } }, required: ['phone'] } } },
   { type: 'function', function: { name: 'check_gold_status', description: "Check the customer's VDS Gold membership status and remaining monthly benefits.", parameters: { type: 'object', properties: { phone: { type: 'string' } }, required: ['phone'] } } },
   { type: 'function', function: { name: 'specialist_followup', description: 'Flag a request for specialist follow-up (custom work, complex corrections).', parameters: { type: 'object', properties: { phone: { type: 'string' }, reason: { type: 'string' }, notes: { type: 'string' } }, required: ['reason'] } } },
 ];
@@ -319,6 +347,15 @@ async function getCustomerContext(base44, phone, businessId = 'vds') {
   } catch {
     return null;
   }
+}
+
+// ── Fleet context (FleetAccount) ───────────────────────────────────────
+// The fleet owner texts from the number on his FleetAccount, so Valerie recognizes him and
+// answers from his real garage instead of treating him as a new retail customer.
+async function getFleetContext(base44, phone, businessId = 'vds') {
+  const fleet = await findFleetByPhone(base44, businessId, phone).catch(() => null);
+  if (!fleet) return null;
+  return { account: fleet.account, cars: fleet.cars, addresses: savedAddresses(fleet.account) };
 }
 
 // ── API-based webhook verification (fallback) ──────────────────────────
@@ -506,7 +543,8 @@ Deno.serve(async (req) => {
     const isTeam = teamNumbers.some(n => n.slice(-10) === senderDigits.slice(-10));
 
     const customerCtx = isTeam ? null : await getCustomerContext(base44, phone, businessId);
-    const systemPrompt = isTeam ? buildTeamPrompt(cfg) : buildSystemPrompt(cfg, customerCtx);
+    const fleetCtx = isTeam ? null : await getFleetContext(base44, phone, businessId);
+    const systemPrompt = isTeam ? buildTeamPrompt(cfg) : buildSystemPrompt(cfg, customerCtx, fleetCtx);
     const tools = isTeam ? TEAM_TOOLS : TOOLS;
 
     const messages = [{ role: 'system', content: systemPrompt }];

@@ -12,6 +12,7 @@
 
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.39';
 import { loadBusinessContact } from '../../shared/businessContact.ts';
+import { findFleetByPhone, savedAddresses, FLEET_PORTAL_PATH, FLEET_PER_CAR_PRICE } from '../../shared/fleetContext.ts';
 
 function normalizePhone(p) { return p ? p.replace(/[^\d+]/g, '') : ''; }
 function toE164(phone) {
@@ -135,6 +136,37 @@ async function actLookupCustomer(base44, data, businessId) {
       lifetimeSpend: customer.lifetime_revenue ?? null,
       notes: customer.notes || null,
       preferredContactMethod: customer.preferred_contact_method || 'sms',
+    },
+  };
+}
+
+// A fleet client texts from the number on his FleetAccount. He books in his own portal, so
+// this answers the questions he actually asks: which cars are in the garage, which are enrolled,
+// and how many details each has had.
+async function actLookupFleet(base44, data, businessId) {
+  const fleet = await findFleetByPhone(base44, businessId, data.phone);
+  if (!fleet) return { success: true, found: false, fleet: null };
+  const { account, cars } = fleet;
+  const contact = await loadBusinessContact(base44, businessId);
+  const perCar = account.per_car_price || FLEET_PER_CAR_PRICE;
+  const enrolled = cars.filter((c) => c.is_enrolled !== false);
+  return {
+    success: true, found: true,
+    fleet: {
+      brand: account.brand_name,
+      owner: account.owner_name || '',
+      portalLink: contact.website + FLEET_PORTAL_PATH,
+      perCarPrice: perCar,
+      subscriptionStatus: account.subscription_status || 'none',
+      enrolledCount: enrolled.length,
+      monthlyTotal: enrolled.length * perCar,
+      addresses: savedAddresses(account),
+      cars: cars.map((c) => ({
+        id: c.id,
+        name: [c.nickname, [c.year, c.make, c.model].filter(Boolean).join(' ')].filter(Boolean).join(' '),
+        enrolled: c.is_enrolled !== false,
+        washes: c.washes || 0,
+      })),
     },
   };
 }
@@ -662,11 +694,14 @@ async function actRescheduleClient(base44, data, config, businessId) {
     await base44.asServiceRole.entities.Job.update(job.id, { status: 'cancelled' }).catch(() => {});
   }
 
-  // Where they rebook: a partner-referred client goes back through their partner's page
-  // (harborview keeps its own landing page), everyone else to the standard booking link.
+  // Where they rebook: a fleet car goes back to the fleet's own portal, a partner-referred
+  // client through their partner's page (harborview keeps its own landing page), everyone
+  // else to the standard booking link.
   const contact = await loadBusinessContact(base44, businessId);
   let link = contact.bookingUrl;
-  if (job.customer_id) {
+  if (job.fleet_vehicle_id) {
+    link = contact.website + FLEET_PORTAL_PATH;
+  } else if (job.customer_id) {
     const cust = await base44.asServiceRole.entities.Customer.get(job.customer_id).catch(() => null);
     if (cust && cust.referred_by_partner_id) {
       const partner = await base44.asServiceRole.entities.Partner.get(cust.referred_by_partner_id).catch(() => null);
@@ -766,6 +801,8 @@ Deno.serve(async (req) => {
     switch (action) {
       case 'lookup_customer':
         result = await actLookupCustomer(base44, data, businessId); outcome = 'info_provided'; break;
+      case 'lookup_fleet':
+        result = await actLookupFleet(base44, data, businessId); outcome = 'info_provided'; break;
       case 'get_services':
         result = actGetServices(config); outcome = 'info_provided'; break;
       case 'create_quote':

@@ -10,6 +10,7 @@ import { loadBusinessContact } from '../../shared/businessContact.ts';
 import { getInternalBusinessId } from '../../shared/tenantContext.ts';
 import { checkFeature } from '../../shared/planFeatures.ts';
 import { buildCancelledEmail, buildCancelledInternalEmail, appointmentView } from '../../shared/appointmentEmails.ts';
+import { FLEET_PORTAL_PATH } from '../../shared/fleetContext.ts';
 
 // Send an outbound SMS — routed through sendMessage → Communication Rules Engine.
 async function sendTwilioSms(base44, to, body, customerName, messageType) {
@@ -72,9 +73,16 @@ Deno.serve(async (req) => {
       if (!r.sent) console.error('Internal cancellation email failed:', r.error);
     } catch (e) { console.error('Internal cancellation email failed:', e.message); }
 
+    // A fleet car is rebooked in the fleet's own portal, not the standard booking page.
+    let where = contact.websiteDisplay;
+    if (appt.job_id) {
+      const job = await base44.asServiceRole.entities.Job.get(appt.job_id).catch(() => null);
+      if (job && job.fleet_vehicle_id) where = contact.website + FLEET_PORTAL_PATH;
+    }
+
     // The client is texted, not emailed — email is for the team.
     if (appt.customer_phone && appt.sms_consent !== false) {
-      const msg = `Hi ${firstName}, your ${contact.businessName} appointment for ${appt.preferred_date} at ${appt.preferred_time} has been cancelled. We're sorry we won't be servicing your vehicle as scheduled. To reschedule, text ${contact.phone} or visit ${contact.websiteDisplay}. — ${contact.businessName}`;
+      const msg = `Hi ${firstName}, your ${contact.businessName} appointment for ${appt.preferred_date} at ${appt.preferred_time} has been cancelled. We're sorry we won't be servicing your vehicle as scheduled. To reschedule, text ${contact.phone} or visit ${where}. — ${contact.businessName}`;
       results.customer_sms = await sendTwilioSms(base44, appt.customer_phone, msg, appt.customer_name, 'cancellation_confirmation');
     }
 
