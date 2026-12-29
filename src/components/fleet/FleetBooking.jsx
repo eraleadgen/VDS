@@ -26,7 +26,9 @@ export default function FleetBooking({ vehicles, addresses = [], busy, onAction 
   const [done, setDone] = useState(null);
 
   const car = vehicles.find((v) => v.id === vehicleId) || null;
-  const chosen = adding ? custom.trim() : pick || addresses[0] || '';
+  // The client names the location for this job — never assumed from a saved lot, so the team
+  // always knows where the car actually is on the day.
+  const chosen = adding || addresses.length === 0 ? custom.trim() : pick;
   const ready = !!car && !!chosen && !!date && !!time;
 
   const submit = async () => {
@@ -130,13 +132,16 @@ export default function FleetBooking({ vehicles, addresses = [], busy, onAction 
       {car && (
         <div className="mt-6 border-t border-white/10 pt-5">
           <p className="mb-2 font-mono-tech text-[8px] uppercase tracking-[0.24em] text-white/35">
-            Where are the cars?
+            Job address <span className="text-cdlc-gold">*</span>
+          </p>
+          <p className="mb-3 text-[12px] leading-relaxed text-white/40">
+            Where the car will be for this detail.
           </p>
 
           {addresses.length > 0 && (
             <div className="space-y-1.5">
               {addresses.map((a) => {
-                const active = !adding && (pick ? pick === a : a === addresses[0]);
+                const active = !adding && pick === a;
                 return (
                   <button
                     key={a}
