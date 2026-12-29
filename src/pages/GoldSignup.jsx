@@ -62,11 +62,11 @@ export default function GoldSignup() {
     try {
       const res = await base44.auth.verifyOtp({ email, otpCode: otp });
       base44.auth.setToken(res.access_token);
-      // Persist first/last name + phone (the built-in full_name is immutable after signup)
+      // Persist first/last name (the built-in full_name is immutable after signup).
+      // Phone is written by the account function, which checks no other account holds it.
       await base44.auth.updateMe({
         first_name: firstName.trim(),
         last_name: lastName.trim(),
-        phone: phone.trim(),
       });
       // Create/link the Customer CRM record and tag it with the member's SMS consent
       // choice (unchecked = sms_consent:false, so the Communication Rules Engine won't

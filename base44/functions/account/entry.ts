@@ -5,6 +5,25 @@ import { checkFeature } from '../../shared/planFeatures.ts';
 
 function esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
+// A member's phone is trusted by entity RLS (it matches their own Customer, Job, Quote and
+// Appointment rows), so a member may only claim a number that no other account already holds.
+// Compared across the stored formats (formatted, digits, raw) to avoid a format-only bypass.
+async function phoneOwnedByOther(base44, phone, userId) {
+  const digits = String(phone || '').replace(/\D/g, '').slice(-10);
+  if (digits.length < 10) return false;
+  const candidates = new Set([
+    String(phone || '').trim(),
+    digits,
+    `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`,
+  ]);
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    const rows = await base44.asServiceRole.entities.User.filter({ phone: candidate });
+    if ((rows || []).some((u) => u.id !== userId)) return true;
+  }
+  return false;
+}
+
 // Account profile self-service.
 // The built-in full_name is platform-managed and immutable; first_name / last_name /
 // phone / saved_addresses are editable custom fields. auth.me() does not reliably
@@ -49,7 +68,13 @@ Deno.serve(async (req) => {
       const allowed = {};
       if (typeof body.first_name === 'string') allowed.first_name = body.first_name.slice(0, 50);
       if (typeof body.last_name === 'string') allowed.last_name = body.last_name.slice(0, 50);
-      if (typeof body.phone === 'string') allowed.phone = body.phone.slice(0, 20);
+      if (typeof body.phone === 'string') {
+        const phone = body.phone.slice(0, 20).trim();
+        if (phone && await phoneOwnedByOther(base44, phone, me.id)) {
+          return Response.json({ error: 'That phone number is already in use by another account.' }, { status: 400 });
+        }
+        allowed.phone = phone;
+      }
       if (Array.isArray(body.saved_addresses)) allowed.saved_addresses = body.saved_addresses.slice(0, 20);
       await base44.asServiceRole.entities.User.update(me.id, allowed);
       const u = await base44.asServiceRole.entities.User.get(me.id);
@@ -67,14 +92,27 @@ Deno.serve(async (req) => {
       // record (linked_user_id null, matched by phone/email) is linked to this new user
       // instead of duplicated. Consent is upgrade-only on an existing record (never revoked
       // by a later signup) — revocation happens via STOP reply or account settings.
+      // The phone is only used when no other account already holds it, so a new signup can
+      // never claim a number that would expose another member's records through RLS.
+      const claimedPhone = typeof body.phone === 'string' ? body.phone.trim() : '';
+      const safePhone = claimedPhone && !(await phoneOwnedByOther(base44, claimedPhone, me.id)) ? claimedPhone : '';
+
       const customer = await findOrCreateCustomer(base44, {
         linkedUserId: me.id,
-        phone: typeof body.phone === 'string' ? body.phone : '',
+        phone: safePhone,
         firstName: typeof body.firstName === 'string' ? body.firstName : '',
         lastName: typeof body.lastName === 'string' ? body.lastName : '',
         email: me.email,
         smsConsent: body.smsConsent === true,
       });
+      // Members can no longer set these fields on themselves, so they are written here:
+      // the phone (only once confirmed free) and the tenant scope on a brand-new account.
+      const profilePatch = {};
+      if (safePhone) profilePatch.phone = safePhone.slice(0, 20);
+      if (!u.business_id) profilePatch.business_id = 'vds';
+      if (Object.keys(profilePatch).length) {
+        await base44.asServiceRole.entities.User.update(me.id, profilePatch);
+      }
       // Internal notification: a new customer just created an account.
       try {
         const contact = await loadBusinessContact(base44, customer.business_id || 'vds');

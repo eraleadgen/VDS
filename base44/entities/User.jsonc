@@ -5,7 +5,14 @@
     "business_id": {
       "type": "string",
       "default": "vds",
-      "description": "Tenant scope. Set on registration/invite so entity RLS can match the user's tenant."
+      "description": "Tenant scope. Set on registration/invite so entity RLS can match the user's tenant.",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "collaborator_role": "editor"
+          }
+        }
+      }
     },
     "first_name": {
       "type": "string",
@@ -25,7 +32,14 @@
     },
     "phone": {
       "type": "string",
-      "description": "User phone number"
+      "description": "User phone number",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "collaborator_role": "editor"
+          }
+        }
+      }
     },
     "saved_addresses": {
       "type": "array",
