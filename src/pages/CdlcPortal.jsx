@@ -49,7 +49,7 @@ export default function CdlcPortal() {
     try {
       const res = await base44.functions.invoke('fleetPortal', payload);
       const out = res?.data || res || {};
-      if (out.account) setData((prev) => ({ ...out, preview: out.preview || prev?.preview }));
+      if (out.account) setData((prev) => ({ ...out, preview: out.preview || prev?.preview, admin_view: out.admin_view || prev?.admin_view }));
       return out;
     } catch (err) {
       const message = err?.response?.data?.error || err?.message || 'Something went wrong.';
@@ -133,6 +133,12 @@ export default function CdlcPortal() {
                   <p className="border border-cdlc-gold/30 bg-cdlc-gold/[0.06] px-4 py-3 font-mono-tech text-[8.5px] uppercase leading-relaxed tracking-[0.16em] text-cdlc-gold">
                     Preview · opens to the client once their account is linked
                     {locked ? ' · sign in to try the controls' : ''}
+                  </p>
+                )}
+
+                {data.admin_view && (
+                  <p className="border border-cdlc-gold/30 bg-cdlc-gold/[0.06] px-4 py-3 font-mono-tech text-[8.5px] uppercase leading-relaxed tracking-[0.16em] text-cdlc-gold">
+                    Admin view · this is the client's portal · billing is managed by the fleet owner
                   </p>
                 )}
 

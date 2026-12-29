@@ -59,7 +59,7 @@ function savedAddresses(account) {
   return [...new Set(all)];
 }
 
-function view(account, vehicles, billing, preview) {
+function view(account, vehicles, billing, preview, adminView) {
   const enrolled = vehicles.filter((v) => v.is_enrolled !== false);
   const perCar = account.per_car_price || PER_CAR_PRICE;
   return {
@@ -89,6 +89,7 @@ function view(account, vehicles, billing, preview) {
     monthly_total: enrolled.length * perCar,
     billing: billing || null,
     preview: !!preview,
+    admin_view: !!adminView,
   };
 }
 
@@ -258,10 +259,17 @@ Deno.serve(async (req) => {
     const fleet = (fleets || [])[0] || null;
     const ownerEmail = String(fleet?.owner_email || '').trim().toLowerCase();
 
+    // The business owner (an app admin) can open the portal without the client's login.
+    const isAdmin = String(user?.role || '') === 'admin';
+
     let account = null;
     let preview = false;
+    let adminView = false;
     if (fleet && ownerEmail && ownerEmail === signedIn) {
       account = fleet;
+    } else if (fleet && isAdmin) {
+      account = fleet;
+      adminView = true;
     } else if (fleet && !ownerEmail) {
       account = fleet;
       preview = true;
@@ -278,15 +286,19 @@ Deno.serve(async (req) => {
     if (readOnly && MUTATING.includes(action)) {
       return Response.json({ error: 'Sign in to make changes.' }, { status: 403 });
     }
-    if (preview && action === 'billing') {
-      return Response.json({ error: "Billing starts once the client's account is linked." }, { status: 400 });
+    // Billing runs on the client's own card, so neither the open preview nor the admin view
+    // starts it — only the fleet owner can.
+    if (action === 'billing' && (preview || adminView)) {
+      return Response.json({
+        error: adminView ? 'Billing is managed by the fleet owner.' : "Billing starts once the client's account is linked.",
+      }, { status: 400 });
     }
 
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY'));
 
     if (action === 'me') {
       account = await adoptSubscription(base44, stripe, account);
-      return Response.json(view(account, await loadVehicles(base44, account.id), null, preview));
+      return Response.json(view(account, await loadVehicles(base44, account.id), null, preview, adminView));
     }
 
     if (action === 'save_details') {
